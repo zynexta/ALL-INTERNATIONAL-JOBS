@@ -20,12 +20,38 @@ export const metadata: Metadata = {
   },
   description:
     'Explore verified overseas job vacancies across Saudi Arabia, UAE, Qatar, Kuwait, Oman, and Bahrain. Apply easily via WhatsApp.',
+  icons: {
+    icon: '/images/logo.png',
+    shortcut: '/images/logo.png',
+    apple: '/images/logo.png',
+  },
   openGraph: {
     type: 'website',
     siteName: 'ALL INTERNATIONAL JOBS',
     title: 'ALL INTERNATIONAL JOBS | Your Gateway to Global Career Opportunities',
     description:
       'Explore the latest overseas job vacancies and take the next step towards your international career.',
+    images: [
+      {
+        url: '/images/hero-workforce.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'ALL INTERNATIONAL JOBS — Global Career Opportunities',
+      },
+      {
+        url: '/images/logo.png',
+        width: 512,
+        height: 512,
+        alt: 'ALL INTERNATIONAL JOBS Logo',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'ALL INTERNATIONAL JOBS | Your Gateway to Global Career Opportunities',
+    description:
+      'Explore verified overseas job vacancies across Saudi Arabia, UAE, Qatar, Kuwait, Oman, and Bahrain. Apply easily via WhatsApp.',
+    images: ['/images/hero-workforce.jpg'],
   },
 };
 
