@@ -1,0 +1,128 @@
+import React from 'react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
+import { PublicShell } from '@/components/layout/PublicShell';
+import { JobCard } from '@/components/jobs/JobCard';
+import { serverFetch } from '@/lib/api';
+import { getCountryFlagUrl, resolveImageUrl } from '@/lib/utils';
+import { Country, Job } from '@/types';
+
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const data = await serverFetch<{ country: Country }>(`/countries/${slug}`);
+  if (!data?.country) return { title: 'Country Not Found' };
+
+  return {
+    title: `Jobs in ${data.country.name}`,
+    description:
+      data.country.description ||
+      `Explore active overseas job vacancies in ${data.country.name}.`,
+  };
+}
+
+export default async function CountryDetailsPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const data = await serverFetch<{ country: Country; jobs: Job[] }>(
+    `/countries/${slug}`,
+    { revalidate: 30 }
+  );
+
+  if (!data?.country) {
+    notFound();
+  }
+
+  const { country, jobs } = data;
+  const bannerImg = resolveImageUrl(country.image);
+  const flagUrl = getCountryFlagUrl(
+    country.slug,
+    country.name,
+    country.isoCode,
+    country.flagImage
+  );
+
+  return (
+    <PublicShell>
+      <section className="relative overflow-hidden bg-brand-navy py-14 text-white">
+        {bannerImg && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={bannerImg}
+            alt={country.name}
+            className="absolute inset-0 h-full w-full object-cover opacity-20"
+          />
+        )}
+        <div className="container-page relative z-10">
+          <Link
+            href="/countries"
+            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-200 hover:text-white mb-4"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> All Countries
+          </Link>
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/40 bg-white/10 shadow-md">
+              {flagUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={flagUrl}
+                  alt={`${country.name} flag`}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="text-2xl">{country.flag}</span>
+              )}
+            </span>
+            <h1 className="text-3xl sm:text-4xl font-extrabold">
+              Jobs in {country.name}
+            </h1>
+          </div>
+          {country.description && (
+            <p className="mt-3 max-w-2xl text-sm sm:text-base text-blue-100">
+              {country.description}
+            </p>
+          )}
+          <p className="mt-4 inline-block rounded-full bg-white/15 px-4 py-1 text-xs font-bold">
+            {jobs.length} Active {jobs.length === 1 ? 'Vacancy' : 'Vacancies'}
+          </p>
+        </div>
+      </section>
+
+      <div className="container-page py-12">
+        {jobs.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-card">
+            <h2 className="text-lg font-bold text-brand-navy">
+              No active vacancies in {country.name} right now
+            </h2>
+            <p className="mt-2 text-sm text-brand-muted">
+              Browse all open international vacancies or check back soon.
+            </p>
+            <Link
+              href="/jobs"
+              className="mt-5 inline-block rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-bold text-white"
+            >
+              Browse All Jobs
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+            {jobs.map((job) => (
+              <JobCard key={job._id} job={job} />
+            ))}
+          </div>
+        )}
+      </div>
+    </PublicShell>
+  );
+}
+

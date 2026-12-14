@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="640" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E4FA0"/>
+      <stop offset="100%" stop-color="#073B78"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2F8FF5" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#0878E8" stop-opacity="0.1"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="520" rx="28" fill="url(#sky)"/>
+  <!-- Skyline Silhouette -->
+  <path d="M40 440V260H95V440H40ZM110 440V210H170V440H110ZM185 440V145L215 95L245 145V440H185ZM260 440V230H330V440H260ZM345 440V180H410V440H345ZM425 440V120L455 55L485 120V440H425ZM500 440V250H575V440H500Z" fill="url(#glass)"/>
+  <!-- Globe Grid -->
+  <circle cx="320" cy="240" r="145" stroke="#2F8FF5" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <circle cx="320" cy="240" r="190" stroke="#EAF3FF" stroke-opacity="0.14" stroke-width="1.5"/>
+  <!-- Flight Arc & Airplane -->
+  <path d="M90 165C195 75 375 65 535 125" stroke="#60A5FA" stroke-width="2.5" stroke-dasharray="7 7"/>
+  <g transform="translate(495, 96) rotate(16)">
+    <path d="M0 12L36 4L14 18L18 28L10 20L0 22L5 14L0 12Z" fill="#FFFFFF"/>
+  </g>
+  <!-- Workforce Cards -->
+  <rect x="64" y="310" width="160" height="120" rx="18" fill="#FFFFFF" fill-opacity="0.96"/>
+  <circle cx="104" cy="348" r="18" fill="#EAF3FF"/>
+  <path d="M96 348L102 354L114 342" stroke="#0878E8" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="84" y="378" width="110" height="10" rx="5" fill="#073B78"/>
+  <rect x="84" y="396" width="80" height="8" rx="4" fill="#64748B" fill-opacity="0.45"/>
+
+  <rect x="240" y="280" width="175" height="150" rx="20" fill="#FFFFFF"/>
+  <circle cx="282" cy="322" r="20" fill="#0878E8"/>
+  <path d="M273 322H291M282 313V331" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="262" y="356" width="128" height="11" rx="5.5" fill="#10233F"/>
+  <rect x="262" y="376" width="96" height="9" rx="4.5" fill="#08A957"/>
+  <rect x="262" y="395" width="112" height="8" rx="4" fill="#CBD5E1"/>
+
+  <rect x="430" y="315" width="150" height="115" rx="18" fill="#FFFFFF" fill-opacity="0.96"/>
+  <circle cx="468" cy="352" r="16" fill="#EAF3FF"/>
+  <circle cx="468" cy="352" r="6" fill="#0878E8"/>
+  <rect x="450" y="378" width="104" height="10" rx="5" fill="#073B78"/>
+  <rect x="450" y="396" width="76" height="8" rx="4" fill="#64748B" fill-opacity="0.45"/>
+</svg>
+

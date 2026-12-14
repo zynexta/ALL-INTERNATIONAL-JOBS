@@ -1,0 +1,353 @@
+'use client';
+
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  Search,
+  SlidersHorizontal,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Globe2,
+  Layers,
+  Briefcase,
+  ArrowUpDown,
+} from 'lucide-react';
+import { apiClient } from '@/lib/api';
+import { Category, Country, Job, PaginationMeta } from '@/types';
+import { JobCard } from '@/components/jobs/JobCard';
+import { JobCardSkeleton } from '@/components/ui/Skeleton';
+import { CustomDropdown, DropdownOption } from '@/components/ui/CustomDropdown';
+import { DynamicIcon } from '@/components/ui/DynamicIcon';
+import { getCountryFlagUrl } from '@/lib/utils';
+
+interface JobsListingClientProps {
+  countries: Country[];
+  categories: Category[];
+  initialJobs: Job[];
+  initialMeta: PaginationMeta;
+  whatsappNumber?: string;
+}
+
+export const JobsListingClient: React.FC<JobsListingClientProps> = ({
+  countries,
+  categories,
+  initialJobs,
+  initialMeta,
+  whatsappNumber,
+}) => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [country, setCountry] = useState(searchParams.get('country') || '');
+  const [category, setCategory] = useState(searchParams.get('category') || '');
+  const [jobType, setJobType] = useState(searchParams.get('jobType') || '');
+  const [minSalary, setMinSalary] = useState(searchParams.get('minSalary') || '');
+  const [sort, setSort] = useState(searchParams.get('sort') || 'latest');
+  const [page, setPage] = useState(Number(searchParams.get('page') || '1'));
+
+  const [jobs, setJobs] = useState<Job[]>(initialJobs);
+  const [meta, setMeta] = useState<PaginationMeta>(initialMeta);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setSearch(searchParams.get('search') || '');
+    setCountry(searchParams.get('country') || '');
+    setCategory(searchParams.get('category') || '');
+    setJobType(searchParams.get('jobType') || '');
+    setMinSalary(searchParams.get('minSalary') || '');
+    setSort(searchParams.get('sort') || 'latest');
+    setPage(Number(searchParams.get('page') || '1'));
+  }, [searchParams]);
+
+  const fetchFilteredJobs = useCallback(
+    async (paramsObj: Record<string, string | number>) => {
+      setLoading(true);
+      try {
+        const res = await apiClient.get('/jobs', { params: paramsObj });
+        setJobs(res.data.data || []);
+        setMeta(res.data.meta || { page: 1, limit: 12, total: 0, totalPages: 0 });
+      } catch {
+        setJobs([]);
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    const paramsObj: Record<string, string | number> = { page, limit: 12, sort };
+    if (search.trim()) paramsObj.search = search.trim();
+    if (country) paramsObj.country = country;
+    if (category) paramsObj.category = category;
+    if (jobType) paramsObj.jobType = jobType;
+    if (minSalary) paramsObj.minSalary = minSalary;
+
+    fetchFilteredJobs(paramsObj);
+  }, [search, country, category, jobType, minSalary, sort, page, fetchFilteredJobs]);
+
+  const updateUrl = (updates: Record<string, string>) => {
+    const next = new URLSearchParams();
+    const merged = {
+      search,
+      country,
+      category,
+      jobType,
+      minSalary,
+      sort,
+      page: '1',
+      ...updates,
+    };
+
+    Object.entries(merged).forEach(([k, v]) => {
+      if (v && !(k === 'sort' && v === 'latest') && !(k === 'page' && v === '1')) {
+        next.set(k, v);
+      }
+    });
+
+    const qs = next.toString();
+    router.push(qs ? `/jobs?${qs}` : '/jobs', { scroll: false });
+  };
+
+  const clearFilters = () => {
+    setSearch('');
+    setCountry('');
+    setCategory('');
+    setJobType('');
+    setMinSalary('');
+    setSort('latest');
+    setPage(1);
+    router.push('/jobs', { scroll: false });
+  };
+
+  const countryOptions = useMemo<DropdownOption[]>(
+    () => [
+      {
+        value: '',
+        label: 'All Countries',
+        icon: (
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-light text-brand-primary">
+            <Globe2 className="h-3.5 w-3.5" />
+          </span>
+        ),
+      },
+      ...countries.map((c) => {
+        const flagUrl = getCountryFlagUrl(c.slug, c.name, c.isoCode, c.flagImage);
+        return {
+          value: c.slug,
+          label: c.name,
+          badge: c.jobCount ?? 0,
+          icon: (
+            <span className="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-brand-bg">
+              {flagUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={flagUrl} alt={c.name} className="h-full w-full object-cover" />
+              ) : (
+                <span className="text-[10px]">{c.flag}</span>
+              )}
+            </span>
+          ),
+        };
+      }),
+    ],
+    [countries]
+  );
+
+  const categoryOptions = useMemo<DropdownOption[]>(
+    () => [
+      {
+        value: '',
+        label: 'All Categories',
+        icon: (
+          <span className="flex h-5 w-5 items-center justify-center rounded-lg bg-brand-light text-brand-primary">
+            <Layers className="h-3.5 w-3.5" />
+          </span>
+        ),
+      },
+      ...categories.map((cat) => ({
+        value: cat.slug,
+        label: cat.name,
+        badge: cat.jobCount ?? 0,
+        icon: (
+          <span className="flex h-5 w-5 items-center justify-center rounded-lg bg-brand-light text-brand-primary">
+            <DynamicIcon name={cat.icon} className="h-3.5 w-3.5" />
+          </span>
+        ),
+      })),
+    ],
+    [categories]
+  );
+
+  const jobTypeOptions: DropdownOption[] = [
+    { value: '', label: 'All Job Types' },
+    { value: 'Full-Time', label: 'Full-Time' },
+    { value: 'Contract', label: 'Contract' },
+    { value: 'Part-Time', label: 'Part-Time' },
+    { value: 'Temporary', label: 'Temporary' },
+    { value: 'Project-Based', label: 'Project-Based' },
+  ];
+
+  const sortOptions: DropdownOption[] = [
+    { value: 'latest', label: 'Latest First' },
+    { value: 'featured', label: 'Featured First' },
+    { value: 'salary_high', label: 'Highest Salary' },
+  ];
+
+  const hasActiveFilters = Boolean(search || country || category || jobType || minSalary);
+
+  return (
+    <div className="container-page py-10">
+      {/* Filter Panel */}
+      <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card mb-8">
+        <div className="flex items-center justify-between gap-4 mb-4">
+          <div className="flex items-center gap-2 text-sm font-bold text-brand-navy">
+            <SlidersHorizontal className="h-4 w-4 text-brand-primary" />
+            Filter Vacancies
+          </div>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 hover:text-red-700"
+            >
+              <X className="h-3.5 w-3.5" />
+              Clear Filters
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="lg:col-span-2 relative">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => updateUrl({ search: e.target.value })}
+              placeholder="Search job title, company, city..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-brand-text focus:border-brand-primary focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <CustomDropdown
+            value={country}
+            onChange={(val) => updateUrl({ country: val })}
+            options={countryOptions}
+            placeholder="All Countries"
+            ariaLabel="Filter by Country"
+          />
+
+          <CustomDropdown
+            value={category}
+            onChange={(val) => updateUrl({ category: val })}
+            options={categoryOptions}
+            placeholder="All Categories"
+            ariaLabel="Filter by Category"
+          />
+
+          <CustomDropdown
+            value={jobType}
+            onChange={(val) => updateUrl({ jobType: val })}
+            options={jobTypeOptions}
+            placeholder="All Job Types"
+            ariaLabel="Filter by Job Type"
+            leadingIcon={<Briefcase className="h-4 w-4 text-brand-primary shrink-0" />}
+            menuWidthClass="left-0 right-0 sm:right-auto sm:w-52"
+          />
+
+          <div>
+            <input
+              type="number"
+              min={0}
+              value={minSalary}
+              onChange={(e) => updateUrl({ minSalary: e.target.value })}
+              placeholder="Min Salary"
+              aria-label="Minimum Salary"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-primary focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Results Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <p className="text-sm font-semibold text-brand-muted">
+          Showing <span className="font-extrabold text-brand-navy">{meta.total}</span>{' '}
+          {meta.total === 1 ? 'vacancy' : 'vacancies'}
+        </p>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-brand-muted">Sort by:</span>
+          <CustomDropdown
+            value={sort}
+            onChange={(val) => updateUrl({ sort: val })}
+            options={sortOptions}
+            ariaLabel="Sort Jobs"
+            leadingIcon={<ArrowUpDown className="h-3.5 w-3.5 text-brand-primary shrink-0" />}
+            buttonClassName="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-brand-navy hover:bg-brand-light/40"
+            menuWidthClass="right-0 w-48"
+          />
+        </div>
+      </div>
+
+      {/* Jobs Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <JobCardSkeleton key={idx} />
+          ))}
+        </div>
+      ) : jobs.length === 0 ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-card">
+          <h3 className="text-lg font-bold text-brand-navy">No matching jobs found</h3>
+          <p className="mt-2 text-sm text-brand-muted">
+            Try adjusting your search keywords, country, or category filters.
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-5 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-navy transition-colors"
+            >
+              Reset All Filters
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+            {jobs.map((job) => (
+              <JobCard key={job._id} job={job} whatsappNumber={whatsappNumber} />
+            ))}
+          </div>
+
+          {/* Pagination */}
+          {meta.totalPages > 1 && (
+            <div className="mt-10 flex items-center justify-center gap-2">
+              <button
+                type="button"
+                disabled={meta.page <= 1}
+                onClick={() => updateUrl({ page: String(meta.page - 1) })}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-brand-navy disabled:opacity-40 hover:bg-brand-light"
+              >
+                <ChevronLeft className="h-4 w-4" /> Prev
+              </button>
+              <span className="px-4 text-sm font-semibold text-brand-muted">
+                Page {meta.page} of {meta.totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={meta.page >= meta.totalPages}
+                onClick={() => updateUrl({ page: String(meta.page + 1) })}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-brand-navy disabled:opacity-40 hover:bg-brand-light"
+              >
+                Next <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+};

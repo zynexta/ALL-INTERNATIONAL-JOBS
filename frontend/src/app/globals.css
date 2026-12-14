@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-navy: #073b78;
+  --brand-primary: #0878e8;
+  --brand-secondary: #2f8ff5;
+  --brand-light: #eaf3ff;
+  --brand-bg: #f7faff;
+  --brand-text: #10233f;
+  --brand-muted: #64748b;
+  --brand-success: #08a957;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--brand-bg);
+  color: var(--brand-text);
+  font-family: var(--font-manrope), 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer utilities {
+  .container-page {
+    @apply mx-auto max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+}
+
