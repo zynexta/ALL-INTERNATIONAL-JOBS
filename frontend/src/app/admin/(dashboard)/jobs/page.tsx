@@ -12,6 +12,7 @@ import {
   Loader2,
   ChevronLeft,
   ChevronRight,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { Job, PaginationMeta } from '@/types';
@@ -19,7 +20,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { CountryFlag } from '@/components/ui/CountryFlag';
 import { CustomDropdown } from '@/components/ui/CustomDropdown';
-import { formatDate } from '@/lib/utils';
+import { formatDate, resolveImageUrl } from '@/lib/utils';
 
 export default function AdminJobsPage() {
   const { showToast } = useToast();
@@ -164,7 +165,7 @@ export default function AdminJobsPage() {
             <table className="w-full text-left text-sm">
               <thead className="bg-brand-bg text-xs font-bold uppercase tracking-wider text-brand-navy border-b border-slate-200">
                 <tr>
-                  <th className="px-5 py-3.5">Job Title & Company</th>
+                  <th className="px-5 py-3.5">Poster &amp; Job Title</th>
                   <th className="px-5 py-3.5">Country / Category</th>
                   <th className="px-5 py-3.5">Status</th>
                   <th className="px-5 py-3.5">Featured</th>
@@ -173,13 +174,49 @@ export default function AdminJobsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {jobs.map((job) => (
+                {jobs.map((job) => {
+                  const posterThumb = resolveImageUrl(job.posterImage || job.thumbnailImage);
+                  const categoryNames =
+                    job.categories && job.categories.length > 0
+                      ? job.categories.map((c) => c.name).join(', ')
+                      : job.category?.name;
+                  return (
                   <tr key={job._id} className="hover:bg-slate-50/70">
-                    <td className="px-5 py-4">
-                      <p className="font-bold text-brand-navy">{job.title}</p>
-                      <p className="text-xs text-brand-muted">{job.companyName}</p>
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <Link
+                          href={`/admin/jobs/${job._id}/edit`}
+                          className="flex h-14 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
+                        >
+                          {posterThumb ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={posterThumb}
+                              alt={job.title}
+                              className="h-full w-full object-contain"
+                            />
+                          ) : (
+                            <ImageIcon className="h-4 w-4 text-slate-300" />
+                          )}
+                        </Link>
+                        <div className="min-w-0">
+                          <p className="font-bold text-brand-navy truncate max-w-[220px]">
+                            {job.title}
+                          </p>
+                          {job.companyName && (
+                            <p className="text-xs text-brand-muted truncate max-w-[220px]">
+                              {job.companyName}
+                            </p>
+                          )}
+                          {job.jobRoles && job.jobRoles.length > 0 && (
+                            <p className="text-[11px] font-medium text-brand-primary truncate max-w-[220px]">
+                              {job.jobRoles.length} role{job.jobRoles.length > 1 ? 's' : ''}: {job.jobRoles.slice(0, 2).join(', ')}
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-5 py-3.5">
                       <p className="flex items-center gap-2 font-semibold text-brand-text">
                         <CountryFlag
                           slug={job.country?.slug}
@@ -191,7 +228,9 @@ export default function AdminJobsPage() {
                         />
                         <span>{job.country?.name}</span>
                       </p>
-                      <p className="mt-0.5 text-xs text-brand-muted">{job.category?.name}</p>
+                      <p className="mt-0.5 text-xs text-brand-muted max-w-[180px] truncate">
+                        {categoryNames}
+                      </p>
                     </td>
                     <td className="px-5 py-4">
                       <CustomDropdown
@@ -258,7 +297,8 @@ export default function AdminJobsPage() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
