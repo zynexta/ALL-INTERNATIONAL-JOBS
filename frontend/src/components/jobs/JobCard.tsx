@@ -109,6 +109,23 @@ export const JobCard: React.FC<JobCardProps> = ({
     ...(benefitsText ? [{ label: 'Benefits', value: benefitsText, icon: Home }] : []),
   ];
 
+  // For poster-only jobs with no extra text fields, show compact helpful rows so cards stay balanced with zero blank gap
+  const displayRows =
+    infoRows.length > 0
+      ? infoRows.slice(0, 4)
+      : [
+          {
+            label: 'Details',
+            value: 'Full roles & salary shown in poster',
+            icon: ImageIcon,
+          },
+          {
+            label: 'Apply',
+            value: 'Send CV & documents on WhatsApp',
+            icon: WhatsAppIcon,
+          },
+        ];
+
   const locationText = job.city
     ? `${job.country?.name || ''} (${job.city})`
     : job.country?.name || 'International';
@@ -116,15 +133,26 @@ export const JobCard: React.FC<JobCardProps> = ({
   return (
     <article className="flex h-full flex-col justify-between rounded-2xl border border-blue-100 bg-white p-2.5 sm:p-3.5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-primary/40 hover:shadow-card-hover overflow-hidden">
       <div>
-        {/* 1. Original Portrait-Safe Recruitment Poster (never cropped) */}
-        <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl border border-slate-100 bg-[#F8FAFC] flex items-center justify-center">
+        {/* 1. Original Portrait-Safe Recruitment Poster (never cropped, clickable) */}
+        <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl border border-slate-100 bg-white flex items-center justify-center">
           {posterUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={posterUrl}
-              alt={`${job.title} recruitment poster`}
-              className="h-full w-full object-contain"
-            />
+            isPreview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={posterUrl}
+                alt={`${job.title} recruitment poster`}
+                className="h-full w-full object-contain"
+              />
+            ) : (
+              <Link href={`/jobs/${job.slug}`} className="block h-full w-full">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={posterUrl}
+                  alt={`${job.title} recruitment poster`}
+                  className="h-full w-full object-contain transition-transform duration-200 hover:scale-[1.02]"
+                />
+              </Link>
+            )
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center text-center px-3 text-slate-400">
               <ImageIcon className="h-8 w-8 mb-1 text-brand-primary/30" />
@@ -209,23 +237,21 @@ export const JobCard: React.FC<JobCardProps> = ({
           )}
         </div>
 
-        {/* 4. Compact Structured Job Information Panel (only when rows exist) */}
-        {infoRows.length > 0 && (
-          <div className="mt-2.5 rounded-xl border border-blue-100/90 bg-[#F2F7FF] p-2.5 space-y-1.5">
-            {infoRows.slice(0, 4).map((row) => {
-              const Icon = row.icon;
-              return (
-                <div key={row.label} className="flex items-start gap-1.5 text-[11px]">
-                  <Icon className="h-3.5 w-3.5 shrink-0 text-brand-navy/75 mt-0.5" />
-                  <p className="text-brand-text leading-tight line-clamp-1">
-                    <span className="font-bold text-brand-navy">{row.label}:</span>{' '}
-                    <span className="font-medium text-slate-700">{row.value}</span>
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {/* 4. Compact Structured Job Information Panel */}
+        <div className="mt-2.5 rounded-xl border border-blue-100/90 bg-[#F2F7FF] p-2.5 space-y-1.5">
+          {displayRows.map((row) => {
+            const Icon = row.icon;
+            return (
+              <div key={row.label} className="flex items-start gap-1.5 text-[11px]">
+                <Icon className="h-3.5 w-3.5 shrink-0 text-brand-navy/75 mt-0.5" />
+                <p className="text-brand-text leading-tight line-clamp-1">
+                  <span className="font-bold text-brand-navy">{row.label}:</span>{' '}
+                  <span className="font-medium text-slate-700">{row.value}</span>
+                </p>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* 5. Compact Action Buttons */}
