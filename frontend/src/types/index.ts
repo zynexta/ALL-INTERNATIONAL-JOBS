@@ -47,6 +47,8 @@ export interface Job {
   country: Country;
   city: string;
   category: Category;
+  categories?: Category[];
+  jobRoles?: string[];
   jobType: string;
   recruitmentType: string;
   salaryMin?: number;

@@ -20,7 +20,18 @@ const getActiveJobCountsByCategory = async () => {
         ],
       },
     },
-    { $group: { _id: '$category', count: { $sum: 1 } } },
+    {
+      $project: {
+        allCats: {
+          $setUnion: [
+            { $cond: [{ $ifNull: ['$category', false] }, ['$category'], []] },
+            { $ifNull: ['$categories', []] },
+          ],
+        },
+      },
+    },
+    { $unwind: '$allCats' },
+    { $group: { _id: '$allCats', count: { $sum: 1 } } },
   ]);
 
   const map = new Map<string, number>();
@@ -60,16 +71,21 @@ export const getPublicCategoryBySlug = asyncHandler(async (req: Request, res: Re
   startOfToday.setUTCHours(0, 0, 0, 0);
 
   const jobs = await Job.find({
-    category: category._id,
-    status: 'published',
-    $or: [
-      { applicationDeadline: { $exists: false } },
-      { applicationDeadline: null },
-      { applicationDeadline: { $gte: startOfToday } },
+    $and: [
+      { $or: [{ category: category._id }, { categories: category._id }] },
+      {
+        $or: [
+          { applicationDeadline: { $exists: false } },
+          { applicationDeadline: null },
+          { applicationDeadline: { $gte: startOfToday } },
+        ],
+      },
     ],
+    status: 'published',
   })
-    .populate('country', 'name slug flag')
+    .populate('country', 'name slug flag isoCode flagImage')
     .populate('category', 'name slug icon')
+    .populate('categories', 'name slug icon')
     .sort({ publishedAt: -1, createdAt: -1 })
     .lean();
 
@@ -140,7 +156,9 @@ export const updateCategory = asyncHandler(async (req: Request, res: Response) =
 // ADMIN: DELETE /api/admin/categories/:id
 export const deleteCategory = asyncHandler(async (req: Request, res: Response) => {
   const { id } = req.params;
-  const linkedJobsCount = await Job.countDocuments({ category: id });
+  const linkedJobsCount = await Job.countDocuments({
+    $or: [{ category: id }, { categories: id }],
+  });
 
   if (linkedJobsCount > 0) {
     throw new ApiError(

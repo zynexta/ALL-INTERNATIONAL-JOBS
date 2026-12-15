@@ -43,7 +43,13 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
   const [country, setCountry] = useState(searchParams.get('country') || '');
   const [category, setCategory] = useState(searchParams.get('category') || '');
   const [jobType, setJobType] = useState(searchParams.get('jobType') || '');
-  const [minSalary, setMinSalary] = useState(searchParams.get('minSalary') || '');
+  const [badgeFilter, setBadgeFilter] = useState(
+    searchParams.get('urgent') === 'true'
+      ? 'urgent'
+      : searchParams.get('freeRecruitment') === 'true'
+      ? 'free'
+      : ''
+  );
   const [sort, setSort] = useState(searchParams.get('sort') || 'latest');
   const [page, setPage] = useState(Number(searchParams.get('page') || '1'));
 
@@ -56,7 +62,13 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
     setCountry(searchParams.get('country') || '');
     setCategory(searchParams.get('category') || '');
     setJobType(searchParams.get('jobType') || '');
-    setMinSalary(searchParams.get('minSalary') || '');
+    setBadgeFilter(
+      searchParams.get('urgent') === 'true'
+        ? 'urgent'
+        : searchParams.get('freeRecruitment') === 'true'
+        ? 'free'
+        : ''
+    );
     setSort(searchParams.get('sort') || 'latest');
     setPage(Number(searchParams.get('page') || '1'));
   }, [searchParams]);
@@ -83,10 +95,11 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
     if (country) paramsObj.country = country;
     if (category) paramsObj.category = category;
     if (jobType) paramsObj.jobType = jobType;
-    if (minSalary) paramsObj.minSalary = minSalary;
+    if (badgeFilter === 'urgent') paramsObj.urgent = 'true';
+    if (badgeFilter === 'free') paramsObj.freeRecruitment = 'true';
 
     fetchFilteredJobs(paramsObj);
-  }, [search, country, category, jobType, minSalary, sort, page, fetchFilteredJobs]);
+  }, [search, country, category, jobType, badgeFilter, sort, page, fetchFilteredJobs]);
 
   const updateUrl = (updates: Record<string, string>) => {
     const next = new URLSearchParams();
@@ -95,7 +108,8 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
       country,
       category,
       jobType,
-      minSalary,
+      urgent: badgeFilter === 'urgent' ? 'true' : '',
+      freeRecruitment: badgeFilter === 'free' ? 'true' : '',
       sort,
       page: '1',
       ...updates,
@@ -116,7 +130,7 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
     setCountry('');
     setCategory('');
     setJobType('');
-    setMinSalary('');
+    setBadgeFilter('');
     setSort('latest');
     setPage(1);
     router.push('/jobs', { scroll: false });
@@ -195,7 +209,13 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
     { value: 'salary_high', label: 'Highest Salary' },
   ];
 
-  const hasActiveFilters = Boolean(search || country || category || jobType || minSalary);
+  const badgeOptions: DropdownOption[] = [
+    { value: '', label: 'All Openings' },
+    { value: 'urgent', label: 'Urgent Hiring' },
+    { value: 'free', label: 'Free Recruitment' },
+  ];
+
+  const hasActiveFilters = Boolean(search || country || category || jobType || badgeFilter);
 
   return (
     <div className="container-page py-10">
@@ -257,14 +277,19 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
           />
 
           <div>
-            <input
-              type="number"
-              min={0}
-              value={minSalary}
-              onChange={(e) => updateUrl({ minSalary: e.target.value })}
-              placeholder="Min Salary"
-              aria-label="Minimum Salary"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-primary focus:bg-white focus:outline-none"
+            <CustomDropdown
+              value={badgeFilter}
+              onChange={(val) => {
+                setBadgeFilter(val);
+                updateUrl({
+                  urgent: val === 'urgent' ? 'true' : '',
+                  freeRecruitment: val === 'free' ? 'true' : '',
+                });
+              }}
+              options={badgeOptions}
+              placeholder="All Openings"
+              ariaLabel="Filter by Opening Type"
+              menuWidthClass="left-0 right-0 sm:right-auto sm:w-52"
             />
           </div>
         </div>

@@ -38,13 +38,16 @@ export const JobCard: React.FC<JobCardProps> = ({
     job.country?.isoCode,
     job.country?.flagImage
   );
-  const salaryLabel = formatSalary(
-    job.salaryMin,
-    job.salaryMax,
-    job.salaryCurrency,
-    job.salaryDescription,
-    job.salaryPeriod
-  );
+  const hasSalaryInfo = Boolean(job.salaryMin || job.salaryMax || job.salaryDescription);
+  const salaryLabel = hasSalaryInfo
+    ? formatSalary(
+        job.salaryMin,
+        job.salaryMax,
+        job.salaryCurrency,
+        job.salaryDescription,
+        job.salaryPeriod
+      )
+    : '';
 
   const ageText =
     job.ageLimit ||
@@ -76,14 +79,30 @@ export const JobCard: React.FC<JobCardProps> = ({
     jobUrl: job.slug ? `${siteUrl}/jobs/${job.slug}` : undefined,
   });
 
+  const jobCategories =
+    job.categories && job.categories.length > 0
+      ? job.categories
+      : job.category
+      ? [job.category]
+      : [];
+
+  const rolesPreview =
+    job.jobRoles && job.jobRoles.length > 0
+      ? job.jobRoles.slice(0, 3).join(', ') +
+        (job.jobRoles.length > 3 ? ` +${job.jobRoles.length - 3} more` : '')
+      : '';
+
   const infoRows = [
-    { label: 'Salary', value: salaryLabel, icon: Banknote },
+    ...(rolesPreview ? [{ label: 'Roles', value: rolesPreview, icon: Briefcase }] : []),
+    ...(salaryLabel ? [{ label: 'Salary', value: salaryLabel, icon: Banknote }] : []),
     ...(job.dutyHours ? [{ label: 'Duty', value: job.dutyHours, icon: Clock }] : []),
     ...(ageText ? [{ label: 'Age', value: ageText, icon: UserCheck }] : []),
     ...(job.qualification
       ? [{ label: 'Qual.', value: job.qualification, icon: GraduationCap }]
       : []),
-    ...(job.experience ? [{ label: 'Exp.', value: job.experience, icon: Briefcase }] : []),
+    ...(!rolesPreview && job.experience
+      ? [{ label: 'Exp.', value: job.experience, icon: Briefcase }]
+      : []),
     ...(job.languageRequirements
       ? [{ label: 'Lang.', value: job.languageRequirements, icon: Languages }]
       : []),
@@ -97,14 +116,14 @@ export const JobCard: React.FC<JobCardProps> = ({
   return (
     <article className="flex h-full flex-col justify-between rounded-2xl border border-blue-100 bg-white p-2.5 sm:p-3.5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-primary/40 hover:shadow-card-hover overflow-hidden">
       <div>
-        {/* 1. Properly Fitted Poster / Job Image */}
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-100 bg-[#F4F8FF]">
+        {/* 1. Original Portrait-Safe Recruitment Poster (never cropped) */}
+        <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl border border-slate-100 bg-[#F8FAFC] flex items-center justify-center">
           {posterUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={posterUrl}
               alt={`${job.title} recruitment poster`}
-              className="h-full w-full object-cover object-center"
+              className="h-full w-full object-contain"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center text-center px-3 text-slate-400">
@@ -175,28 +194,38 @@ export const JobCard: React.FC<JobCardProps> = ({
             <span className="truncate">{locationText}</span>
           </span>
 
-          {job.category?.name && (
-            <span className="hidden sm:inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-brand-text">
-              {job.category.name}
+          {jobCategories.slice(0, 2).map((cat) => (
+            <span
+              key={cat._id || cat.name}
+              className="hidden sm:inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-brand-text"
+            >
+              {cat.name}
+            </span>
+          ))}
+          {jobCategories.length > 2 && (
+            <span className="hidden sm:inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-muted">
+              +{jobCategories.length - 2}
             </span>
           )}
         </div>
 
-        {/* 4. Compact Structured Job Information Panel */}
-        <div className="mt-2.5 rounded-xl border border-blue-100/90 bg-[#F2F7FF] p-2.5 space-y-1.5">
-          {infoRows.slice(0, 4).map((row) => {
-            const Icon = row.icon;
-            return (
-              <div key={row.label} className="flex items-start gap-1.5 text-[11px]">
-                <Icon className="h-3.5 w-3.5 shrink-0 text-brand-navy/75 mt-0.5" />
-                <p className="text-brand-text leading-tight line-clamp-1">
-                  <span className="font-bold text-brand-navy">{row.label}:</span>{' '}
-                  <span className="font-medium text-slate-700">{row.value}</span>
-                </p>
-              </div>
-            );
-          })}
-        </div>
+        {/* 4. Compact Structured Job Information Panel (only when rows exist) */}
+        {infoRows.length > 0 && (
+          <div className="mt-2.5 rounded-xl border border-blue-100/90 bg-[#F2F7FF] p-2.5 space-y-1.5">
+            {infoRows.slice(0, 4).map((row) => {
+              const Icon = row.icon;
+              return (
+                <div key={row.label} className="flex items-start gap-1.5 text-[11px]">
+                  <Icon className="h-3.5 w-3.5 shrink-0 text-brand-navy/75 mt-0.5" />
+                  <p className="text-brand-text leading-tight line-clamp-1">
+                    <span className="font-bold text-brand-navy">{row.label}:</span>{' '}
+                    <span className="font-medium text-slate-700">{row.value}</span>
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* 5. Compact Action Buttons */}

@@ -16,7 +16,9 @@ export const jobBodySchema = z.object({
   companyName: z.string().max(150).trim().optional().default(''),
   country: z.string().min(1, 'Country is required'),
   city: z.string().max(100).trim().optional().default(''),
-  category: z.string().min(1, 'Category is required'),
+  category: z.string().optional(),
+  categories: z.array(z.string().min(1)).optional(),
+  jobRoles: z.array(z.string().trim()).optional().default([]),
   jobType: z
     .enum(['Full-Time', 'Contract', 'Part-Time', 'Temporary', 'Project-Based'])
     .optional()
@@ -67,7 +69,13 @@ export const jobBodySchema = z.object({
 });
 
 export const createJobSchema = z.object({
-  body: jobBodySchema,
+  body: jobBodySchema.refine(
+    (data) => Boolean(data.category || (data.categories && data.categories.length > 0)),
+    {
+      message: 'Please select at least one category',
+      path: ['categories'],
+    }
+  ),
   query: z.object({}).optional(),
   params: z.object({}).optional(),
 });

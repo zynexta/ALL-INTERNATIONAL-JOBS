@@ -2,7 +2,17 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, Loader2, ArrowLeft, Eye, ChevronDown, Globe2, Layers, Briefcase } from 'lucide-react';
+import {
+  Save,
+  Loader2,
+  ArrowLeft,
+  Eye,
+  ChevronDown,
+  Globe2,
+  Plus,
+  X,
+  Check,
+} from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@/lib/api';
 import { Category, Country, Job } from '@/types';
@@ -29,6 +39,11 @@ const slugify = (val: string) =>
 
 const CURRENCIES = ['SAR', 'AED', 'QAR', 'KWD', 'OMR', 'BHD', 'INR', 'USD', 'EUR', 'GBP'];
 
+const SALARY_PRESETS = [
+  'Negotiable (Based on Experience)',
+  'Attractive Salary',
+];
+
 export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
   const router = useRouter();
   const { showToast } = useToast();
@@ -38,7 +53,21 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
   const [defaultWhatsapp, setDefaultWhatsapp] = useState('8301067734');
   const [saving, setSaving] = useState(false);
   const [slugEdited, setSlugEdited] = useState(mode === 'edit');
-  const [showAdvancedSeo, setShowAdvancedSeo] = useState(false);
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
+  const [roleInput, setRoleInput] = useState('');
+
+  const initialCategoryIds = useMemo(() => {
+    if (initialJob?.categories && initialJob.categories.length > 0) {
+      return initialJob.categories.map((c) => c._id);
+    }
+    if (initialJob?.category?._id) {
+      return [initialJob.category._id];
+    }
+    return [] as string[];
+  }, [initialJob]);
+
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(initialCategoryIds);
+  const [jobRoles, setJobRoles] = useState<string[]>(initialJob?.jobRoles || []);
 
   const [form, setForm] = useState({
     title: initialJob?.title || '',
@@ -46,7 +75,6 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
     companyName: initialJob?.companyName || '',
     country: initialJob?.country?._id || '',
     city: initialJob?.city || '',
-    category: initialJob?.category?._id || '',
     jobType: initialJob?.jobType || 'Full-Time',
     recruitmentType: initialJob?.recruitmentType || 'Direct Recruitment',
     salaryMin: initialJob?.salaryMin?.toString() || '',
@@ -115,6 +143,26 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
     });
   };
 
+  const toggleCategory = (catId: string) => {
+    setSelectedCategories((prev) =>
+      prev.includes(catId) ? prev.filter((id) => id !== catId) : [...prev, catId]
+    );
+  };
+
+  const addRolesFromInput = () => {
+    const parts = roleInput
+      .split(',')
+      .map((r) => r.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return;
+    setJobRoles((prev) => Array.from(new Set([...prev, ...parts])));
+    setRoleInput('');
+  };
+
+  const removeRole = (role: string) => {
+    setJobRoles((prev) => prev.filter((r) => r !== role));
+  };
+
   const toLines = (text: string) =>
     text
       .split('\n')
@@ -143,46 +191,13 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
     [countries]
   );
 
-  const categoryOptions = useMemo<DropdownOption[]>(
-    () =>
-      categories.map((cat) => ({
-        value: cat._id,
-        label: cat.name,
-        icon: (
-          <span className="flex h-5 w-5 items-center justify-center rounded-lg bg-brand-light text-brand-primary">
-            <DynamicIcon name={cat.icon} className="h-3.5 w-3.5" />
-          </span>
-        ),
-      })),
-    [categories]
-  );
-
-  const jobTypeOptions: DropdownOption[] = [
-    { value: 'Full-Time', label: 'Full-Time' },
-    { value: 'Contract', label: 'Contract' },
-    { value: 'Part-Time', label: 'Part-Time' },
-    { value: 'Temporary', label: 'Temporary' },
-    { value: 'Project-Based', label: 'Project-Based' },
-  ];
-
-  const currencyOptions: DropdownOption[] = CURRENCIES.map((cur) => ({
-    value: cur,
-    label: cur,
-  }));
-
-  const periodOptions: DropdownOption[] = [
-    { value: 'Monthly', label: 'Monthly' },
-    { value: 'Daily', label: 'Daily' },
-    { value: 'Hourly', label: 'Hourly' },
-  ];
-
   const statusOptions: DropdownOption[] = [
-    { value: 'published', label: 'Published' },
-    { value: 'draft', label: 'Draft' },
+    { value: 'published', label: 'Published (Live on Website)' },
+    { value: 'draft', label: 'Draft (Hidden)' },
     { value: 'expired', label: 'Expired' },
   ];
 
-  // Build live preview Job object synchronized with every form change
+  // Live preview Job object synchronized with every form change
   const previewJob = useMemo<Job>(() => {
     const selectedCountry = countries.find((c) => c._id === form.country) || {
       _id: 'preview-country',
@@ -195,7 +210,8 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
       displayOrder: 1,
     };
 
-    const selectedCategory = categories.find((c) => c._id === form.category) || {
+    const previewCats = categories.filter((c) => selectedCategories.includes(c._id));
+    const primaryCat = previewCats[0] || {
       _id: 'preview-cat',
       name: 'Category',
       slug: 'category',
@@ -205,14 +221,22 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
       displayOrder: 1,
     };
 
+    const pendingRoles = roleInput
+      .split(',')
+      .map((r) => r.trim())
+      .filter(Boolean);
+    const previewRoles = Array.from(new Set([...jobRoles, ...pendingRoles]));
+
     return {
       _id: initialJob?._id || 'preview',
-      title: form.title || 'Sample Job Title',
+      title: form.title || 'Sample Poster / Job Title',
       slug: form.slug || 'sample-job-slug',
-      companyName: form.companyName || (form.title ? '' : 'Employer / Company Name'),
+      companyName: form.companyName,
       country: selectedCountry,
       city: form.city,
-      category: selectedCategory,
+      category: primaryCat,
+      categories: previewCats.length > 0 ? previewCats : undefined,
+      jobRoles: previewRoles,
       jobType: form.jobType,
       recruitmentType: form.recruitmentType,
       salaryMin: form.salaryMin ? Number(form.salaryMin) : undefined,
@@ -252,24 +276,41 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-  }, [form, countries, categories, initialJob?._id]);
+  }, [form, countries, categories, selectedCategories, jobRoles, roleInput, initialJob?._id]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.title.trim() || !form.country || !form.category) {
-      showToast('Please fill in Job Title, Country, and Category.', 'error');
+    if (!form.title.trim()) {
+      showToast('Please enter a Job / Poster Title.', 'error');
       return;
     }
+    if (!form.country) {
+      showToast('Please select a Country.', 'error');
+      return;
+    }
+    if (selectedCategories.length === 0) {
+      showToast('Please select at least one Category.', 'error');
+      return;
+    }
+
+    // Include any un-submitted comma-separated roles typed in the input box
+    const extraRoles = roleInput
+      .split(',')
+      .map((r) => r.trim())
+      .filter(Boolean);
+    const finalRoles = Array.from(new Set([...jobRoles, ...extraRoles]));
 
     setSaving(true);
     try {
       const payload = {
-        title: form.title,
+        title: form.title.trim(),
         slug: form.slug || undefined,
         companyName: form.companyName,
         country: form.country,
         city: form.city,
-        category: form.category,
+        category: selectedCategories[0],
+        categories: selectedCategories,
+        jobRoles: finalRoles,
         jobType: form.jobType,
         recruitmentType: form.recruitmentType,
         salaryMin: form.salaryMin ? Number(form.salaryMin) : undefined,
@@ -298,14 +339,14 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
           annualLeave: form.annualLeave || undefined,
           otherBenefits: toLines(form.otherBenefitsText),
         },
-        whatsappNumber: form.whatsappNumber || undefined,
         posterImage: form.posterImage,
-        thumbnailImage: form.thumbnailImage || form.posterImage,
+        thumbnailImage: form.thumbnailImage,
+        whatsappNumber: form.whatsappNumber || undefined,
         status: form.status,
         isFeatured: form.isFeatured,
         isUrgent: form.isUrgent,
         isFreeRecruitment: form.isFreeRecruitment,
-        displayOrder: form.displayOrder ? Number(form.displayOrder) : 0,
+        displayOrder: Number(form.displayOrder) || 0,
         applicationDeadline: form.applicationDeadline || undefined,
         seoTitle: form.seoTitle || undefined,
         seoDescription: form.seoDescription || undefined,
@@ -313,12 +354,11 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
 
       if (mode === 'create') {
         await apiClient.post('/admin/jobs', payload);
-        showToast('Job created successfully!');
+        showToast('Job poster published successfully!');
       } else if (initialJob) {
         await apiClient.put(`/admin/jobs/${initialJob._id}`, payload);
-        showToast('Job updated successfully!');
+        showToast('Job poster updated successfully!');
       }
-
       router.push('/admin/jobs');
       router.refresh();
     } catch (err: any) {
@@ -329,36 +369,37 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
   };
 
   const toggleBenefitPreset = (
-    field: 'accommodation' | 'food' | 'transportation' | 'medicalInsurance' | 'annualLeave',
-    presetText: string
+    key: 'accommodation' | 'food' | 'transportation' | 'medicalInsurance' | 'annualLeave',
+    presetValue: string
   ) => {
     setForm((prev) => ({
       ...prev,
-      [field]: prev[field] ? '' : presetText,
+      [key]: prev[key] ? '' : presetValue,
     }));
   };
 
   const inputClass =
     'w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-primary focus:bg-white focus:outline-none';
-  const labelClass = 'block text-xs font-bold uppercase tracking-wide text-brand-navy mb-1.5';
+  const labelClass =
+    'block text-xs font-bold uppercase tracking-wide text-brand-navy mb-1.5';
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Top Action Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
             href="/admin/jobs"
-            className="rounded-xl border border-slate-200 bg-white p-2 text-brand-navy hover:bg-brand-light"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-brand-navy hover:bg-brand-light"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
             <h1 className="text-2xl font-extrabold text-brand-navy">
-              {mode === 'create' ? 'Create New Job Vacancy' : 'Edit Job Vacancy'}
+              {mode === 'create' ? 'Post New Job Poster' : 'Edit Job Poster'}
             </h1>
             <p className="text-xs text-brand-muted">
-              Upload the recruitment poster, fill structured details, and inspect the live card preview on the right.
+              Upload your poster, pick the country &amp; categories, and publish in seconds.
             </p>
           </div>
         </div>
@@ -366,438 +407,196 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-bold text-white shadow-md hover:bg-brand-navy disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-6 py-3 text-sm font-bold text-white shadow-md hover:bg-brand-navy disabled:opacity-60 transition-colors"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          {mode === 'create' ? 'Save & Publish Job' : 'Update Job'}
+          {mode === 'create' ? 'Save & Publish' : 'Update Job'}
         </button>
       </div>
 
-      {/* 2-Column Workspace: Form Left, Live Preview Right */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Left Form Column */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left Simplified Form Column */}
         <div className="lg:col-span-7 space-y-6">
-          {/* B. Prominent Poster Management */}
-          <div className="rounded-2xl border border-blue-200 bg-white p-6 shadow-card space-y-4">
-            <h2 className="text-base font-extrabold text-brand-navy border-b border-slate-100 pb-3">
-              Recruitment Poster Upload (Primary Card Visual)
-            </h2>
+          {/* 1. Poster Upload */}
+          <div className="rounded-2xl border border-blue-200 bg-white p-6 shadow-card space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-base font-extrabold text-brand-navy">
+                1. Upload Recruitment Poster
+              </h2>
+              <span className="rounded-lg bg-brand-light px-2.5 py-0.5 text-[11px] font-bold text-brand-primary">
+                Never Cropped
+              </span>
+            </div>
+
             <ImageUploader
-              label="Original Recruitment Poster (3:4 Portrait Recommended)"
+              label="Recruitment Poster Image"
               value={form.posterImage}
               onChange={(url) => updateField('posterImage', url)}
+              helperText="Upload the original job poster (JPG, PNG, WEBP up to 4 MB). All roles, salaries, and details on the poster stay clearly readable."
               posterMode
-              helperText="Original poster is displayed with object-fit: contain — never cropped or distorted."
             />
           </div>
 
-          {/* A. Basic Information */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card space-y-4">
+          {/* 2. Essential Info: Title, Country, Multiple Categories, Roles */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card space-y-5">
             <h2 className="text-base font-extrabold text-brand-navy border-b border-slate-100 pb-3">
-              Basic Information
+              2. Title, Country &amp; Categories
             </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className={labelClass}>Job Title *</label>
-                <input
-                  type="text"
-                  required
-                  value={form.title}
-                  onChange={(e) => updateField('title', e.target.value)}
-                  placeholder="e.g. Civil Site Engineer"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Country *</label>
-                <CustomDropdown
-                  value={form.country}
-                  onChange={(val) => updateField('country', val)}
-                  options={countryOptions}
-                  placeholder="Select Country"
-                  ariaLabel="Select Country"
-                  leadingIcon={<Globe2 className="h-4 w-4 text-brand-primary shrink-0" />}
-                  menuWidthClass="left-0 right-0 sm:w-full"
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Category *</label>
-                <CustomDropdown
-                  value={form.category}
-                  onChange={(val) => updateField('category', val)}
-                  options={categoryOptions}
-                  placeholder="Select Category"
-                  ariaLabel="Select Category"
-                  leadingIcon={<Layers className="h-4 w-4 text-brand-primary shrink-0" />}
-                  menuWidthClass="left-0 right-0 sm:w-full"
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Employer / Company Name (Optional)</label>
-                <input
-                  type="text"
-                  value={form.companyName}
-                  onChange={(e) => updateField('companyName', e.target.value)}
-                  placeholder="e.g. Gulf Constructions LLC"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>City / Work Location (Optional)</label>
-                <input
-                  type="text"
-                  value={form.city}
-                  onChange={(e) => updateField('city', e.target.value)}
-                  placeholder="e.g. Jeddah / Riyadh"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Employment Type (Optional)</label>
-                <CustomDropdown
-                  value={form.jobType}
-                  onChange={(val) => updateField('jobType', val)}
-                  options={jobTypeOptions}
-                  ariaLabel="Employment Type"
-                  leadingIcon={<Briefcase className="h-4 w-4 text-brand-primary shrink-0" />}
-                  menuWidthClass="left-0 right-0 sm:w-full"
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Recruitment Type (Optional)</label>
-                <input
-                  type="text"
-                  value={form.recruitmentType}
-                  onChange={(e) => updateField('recruitmentType', e.target.value)}
-                  placeholder="Direct Recruitment / Free Recruitment"
-                  className={inputClass}
-                />
-              </div>
-            </div>
 
             <div>
-              <label className={labelClass}>Full Job Description (Optional)</label>
-              <textarea
-                rows={4}
-                value={form.description}
-                onChange={(e) => updateField('description', e.target.value)}
-                placeholder="Describe the role, project, and key job overview (optional)..."
+              <label className={labelClass}>Poster / Job Title *</label>
+              <input
+                type="text"
+                required
+                value={form.title}
+                onChange={(e) => updateField('title', e.target.value)}
+                placeholder="e.g. MEP & Construction Vacancies or Return House Driver"
                 className={inputClass}
               />
             </div>
-          </div>
 
-          {/* C. Salary Information */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card space-y-4">
-            <h2 className="text-base font-extrabold text-brand-navy border-b border-slate-100 pb-3">
-              Salary Information
-            </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-              <div>
-                <label className={labelClass}>Min Salary</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={form.salaryMin}
-                  onChange={(e) => updateField('salaryMin', e.target.value)}
-                  placeholder="1000"
-                  className={inputClass}
-                />
+            <div>
+              <label className={labelClass}>Country *</label>
+              <CustomDropdown
+                value={form.country}
+                onChange={(val) => updateField('country', val)}
+                options={countryOptions}
+                placeholder="Select Country"
+                ariaLabel="Select Country"
+                leadingIcon={<Globe2 className="h-4 w-4 text-brand-primary shrink-0" />}
+                buttonClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-brand-text hover:bg-white focus:border-brand-primary"
+                menuWidthClass="left-0 right-0"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-bold uppercase tracking-wide text-brand-navy">
+                  Categories * (Tap one or more)
+                </label>
+                {selectedCategories.length > 0 && (
+                  <span className="text-[11px] font-bold text-brand-primary">
+                    {selectedCategories.length} selected
+                  </span>
+                )}
               </div>
-              <div>
-                <label className={labelClass}>Max Salary (Opt)</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={form.salaryMax}
-                  onChange={(e) => updateField('salaryMax', e.target.value)}
-                  placeholder="1500"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Currency</label>
-                <CustomDropdown
-                  value={form.salaryCurrency}
-                  onChange={(val) => updateField('salaryCurrency', val)}
-                  options={currencyOptions}
-                  ariaLabel="Currency"
-                  menuWidthClass="left-0 w-36"
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Period</label>
-                <CustomDropdown
-                  value={form.salaryPeriod}
-                  onChange={(val) => updateField('salaryPeriod', val)}
-                  options={periodOptions}
-                  ariaLabel="Salary Period"
-                  menuWidthClass="left-0 w-40"
-                />
+              <div className="flex flex-wrap gap-2">
+                {categories.map((cat) => {
+                  const active = selectedCategories.includes(cat._id);
+                  return (
+                    <button
+                      key={cat._id}
+                      type="button"
+                      onClick={() => toggleCategory(cat._id)}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all ${
+                        active
+                          ? 'border-brand-primary bg-brand-primary text-white shadow-sm'
+                          : 'border-slate-200 bg-slate-50 text-brand-navy hover:border-brand-primary/50 hover:bg-brand-light'
+                      }`}
+                    >
+                      <DynamicIcon name={cat.icon} className="h-3.5 w-3.5 shrink-0" />
+                      <span>{cat.name}</span>
+                      {active && <Check className="h-3.5 w-3.5 ml-0.5" />}
+                    </button>
+                  );
+                })}
               </div>
             </div>
+
             <div>
-              <label className={labelClass}>Additional Salary Notes (Overrides formatted range if filled)</label>
+              <label className={labelClass}>
+                Job Roles Listed in This Poster (Optional — Helps Candidates Search)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={roleInput}
+                  onChange={(e) => setRoleInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addRolesFromInput();
+                    }
+                  }}
+                  placeholder="Type roles separated by comma, e.g. Safety Officer, Rigger, Foreman"
+                  className={inputClass}
+                />
+                <button
+                  type="button"
+                  onClick={addRolesFromInput}
+                  className="inline-flex items-center gap-1 rounded-xl bg-brand-light px-4 py-2.5 text-xs font-bold text-brand-primary hover:bg-brand-primary hover:text-white transition-colors shrink-0"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add
+                </button>
+              </div>
+              {jobRoles.length > 0 && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {jobRoles.map((role) => (
+                    <span
+                      key={role}
+                      className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-brand-light px-2.5 py-1 text-xs font-bold text-brand-navy"
+                    >
+                      {role}
+                      <button
+                        type="button"
+                        onClick={() => removeRole(role)}
+                        aria-label={`Remove ${role}`}
+                        className="text-brand-muted hover:text-red-600"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 3. Simple Salary & Quick Publishing */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card space-y-5">
+            <h2 className="text-base font-extrabold text-brand-navy border-b border-slate-100 pb-3">
+              3. Salary &amp; Publishing
+            </h2>
+
+            <div>
+              <label className={labelClass}>Salary Display (Optional)</label>
               <input
                 type="text"
                 value={form.salaryDescription}
                 onChange={(e) => updateField('salaryDescription', e.target.value)}
-                placeholder="e.g. SAR 1,000 + 200 / Month or + Overtime + Food"
+                placeholder="e.g. SAR 5,000 - 6,000 or 1800 SAR or Negotiable"
                 className={inputClass}
               />
-            </div>
-          </div>
-
-          {/* D. Job Requirements */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card space-y-4">
-            <h2 className="text-base font-extrabold text-brand-navy border-b border-slate-100 pb-3">
-              Job Requirements &amp; Criteria
-            </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div>
-                <label className={labelClass}>Duty Hours</label>
-                <input
-                  type="text"
-                  value={form.dutyHours}
-                  onChange={(e) => updateField('dutyHours', e.target.value)}
-                  placeholder="8 Hours / Day"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Qualification</label>
-                <input
-                  type="text"
-                  value={form.qualification}
-                  onChange={(e) => updateField('qualification', e.target.value)}
-                  placeholder="B.E / B.Tech / ITI"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Experience</label>
-                <input
-                  type="text"
-                  value={form.experience}
-                  onChange={(e) => updateField('experience', e.target.value)}
-                  placeholder="Min. 3 - 5 Years"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Age Minimum</label>
-                <input
-                  type="number"
-                  min={18}
-                  value={form.ageMin}
-                  onChange={(e) => updateField('ageMin', e.target.value)}
-                  placeholder="22"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Age Maximum</label>
-                <input
-                  type="number"
-                  min={18}
-                  value={form.ageMax}
-                  onChange={(e) => updateField('ageMax', e.target.value)}
-                  placeholder="40"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Age Display Note (Opt)</label>
-                <input
-                  type="text"
-                  value={form.ageLimit}
-                  onChange={(e) => updateField('ageLimit', e.target.value)}
-                  placeholder="Below 40 Years"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Language Requirements</label>
-                <input
-                  type="text"
-                  value={form.languageRequirements}
-                  onChange={(e) => updateField('languageRequirements', e.target.value)}
-                  placeholder="Basic English / Arabic"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Gender (Optional)</label>
-                <input
-                  type="text"
-                  value={form.gender}
-                  onChange={(e) => updateField('gender', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>No. of Vacancies</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={form.vacancies}
-                  onChange={(e) => updateField('vacancies', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className={labelClass}>Responsibilities (one per line)</label>
-                <textarea
-                  rows={3}
-                  value={form.responsibilitiesText}
-                  onChange={(e) => updateField('responsibilitiesText', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Other Requirements (one per line)</label>
-                <textarea
-                  rows={3}
-                  value={form.requirementsText}
-                  onChange={(e) => updateField('requirementsText', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* E. Selectable Benefits */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card space-y-4">
-            <h2 className="text-base font-extrabold text-brand-navy border-b border-slate-100 pb-3">
-              Benefits (Quick Select + Custom Details)
-            </h2>
-            <div className="flex flex-wrap gap-2.5">
-              {[
-                { key: 'accommodation' as const, label: 'Accommodation', preset: 'Provided by Company' },
-                { key: 'transportation' as const, label: 'Transportation', preset: 'Provided by Company' },
-                { key: 'food' as const, label: 'Food Allowance', preset: 'Food / Allowance Included' },
-                { key: 'medicalInsurance' as const, label: 'Medical Insurance', preset: 'Provided as per Law' },
-                { key: 'annualLeave' as const, label: 'Annual Leave', preset: 'Paid Annual Leave & Ticket' },
-              ].map((b) => {
-                const active = Boolean(form[b.key]);
-                return (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {SALARY_PRESETS.map((preset) => (
                   <button
-                    key={b.key}
+                    key={preset}
                     type="button"
-                    onClick={() => toggleBenefitPreset(b.key, b.preset)}
-                    className={`rounded-xl border px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                      active
+                    onClick={() => updateField('salaryDescription', preset)}
+                    className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                      form.salaryDescription === preset
                         ? 'border-brand-primary bg-brand-light text-brand-primary'
                         : 'border-slate-200 bg-slate-50 text-brand-muted hover:bg-slate-100'
                     }`}
                   >
-                    {active ? '✓ ' : '+ '}
-                    {b.label}
+                    + {preset}
                   </button>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2">
-              <div>
-                <label className={labelClass}>Accommodation</label>
-                <input
-                  type="text"
-                  value={form.accommodation}
-                  onChange={(e) => updateField('accommodation', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Transportation</label>
-                <input
-                  type="text"
-                  value={form.transportation}
-                  onChange={(e) => updateField('transportation', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Food Allowance</label>
-                <input
-                  type="text"
-                  value={form.food}
-                  onChange={(e) => updateField('food', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Medical Insurance</label>
-                <input
-                  type="text"
-                  value={form.medicalInsurance}
-                  onChange={(e) => updateField('medicalInsurance', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Annual Leave</label>
-                <input
-                  type="text"
-                  value={form.annualLeave}
-                  onChange={(e) => updateField('annualLeave', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Other Benefits (one per line)</label>
-                <textarea
-                  rows={2}
-                  value={form.otherBenefitsText}
-                  onChange={(e) => updateField('otherBenefitsText', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* F & G. Publishing, WhatsApp & SEO */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card space-y-4">
-            <h2 className="text-base font-extrabold text-brand-navy border-b border-slate-100 pb-3">
-              Publishing, Status &amp; WhatsApp
-            </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div>
-                <label className={labelClass}>Status</label>
-                <CustomDropdown
-                  value={form.status}
-                  onChange={(val) => updateField('status', val)}
-                  options={statusOptions}
-                  ariaLabel="Job Status"
-                  menuWidthClass="left-0 w-44"
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Closing Date</label>
-                <input
-                  type="date"
-                  value={form.applicationDeadline}
-                  onChange={(e) => updateField('applicationDeadline', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Display Priority</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={form.displayOrder}
-                  onChange={(e) => updateField('displayOrder', e.target.value)}
-                  className={inputClass}
-                />
+                ))}
+                {form.salaryDescription && (
+                  <button
+                    type="button"
+                    onClick={() => updateField('salaryDescription', '')}
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50"
+                  >
+                    Clear
+                  </button>
+                )}
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-6 pt-1">
-              <label className="inline-flex items-center gap-2 text-sm font-semibold text-brand-navy cursor-pointer">
+            <div className="flex flex-wrap gap-3 pt-1">
+              <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-brand-navy cursor-pointer">
                 <input
                   type="checkbox"
                   checked={form.isUrgent}
@@ -806,16 +605,8 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
                 />
                 Urgent Hiring
               </label>
-              <label className="inline-flex items-center gap-2 text-sm font-semibold text-brand-navy cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.isFeatured}
-                  onChange={(e) => updateField('isFeatured', e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-amber-500"
-                />
-                Featured Job
-              </label>
-              <label className="inline-flex items-center gap-2 text-sm font-semibold text-brand-navy cursor-pointer">
+
+              <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-brand-navy cursor-pointer">
                 <input
                   type="checkbox"
                   checked={form.isFreeRecruitment}
@@ -824,76 +615,237 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
                 />
                 Free Recruitment
               </label>
+
+              <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-brand-navy cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.isFeatured}
+                  onChange={(e) => updateField('isFeatured', e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-brand-primary"
+                />
+                Featured
+              </label>
             </div>
 
             <div>
-              <label className={labelClass}>
-                Job-Specific WhatsApp Number (Optional — defaults to {defaultWhatsapp})
-              </label>
-              <input
-                type="text"
-                value={form.whatsappNumber}
-                onChange={(e) => updateField('whatsappNumber', e.target.value)}
-                placeholder={`Leave blank to use default (${defaultWhatsapp})`}
-                className={inputClass}
+              <label className={labelClass}>Publish Status</label>
+              <CustomDropdown
+                value={form.status}
+                onChange={(val) => updateField('status', val)}
+                options={statusOptions}
+                ariaLabel="Select Status"
+                buttonClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-brand-text hover:bg-white focus:border-brand-primary"
+                menuWidthClass="left-0 right-0"
               />
             </div>
+          </div>
 
-            {/* Collapsible Advanced SEO & Custom URL Settings */}
-            <div className="pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setShowAdvancedSeo((prev) => !prev)}
-                className="flex w-full items-center justify-between text-xs font-bold uppercase tracking-wide text-brand-muted hover:text-brand-navy py-1"
-              >
-                <span>Advanced SEO &amp; Custom URL Settings (Optional)</span>
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform ${
-                    showAdvancedSeo ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
+          {/* 4. Collapsible Optional Details */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+            <button
+              type="button"
+              onClick={() => setShowMoreDetails((prev) => !prev)}
+              className="flex w-full items-center justify-between text-left"
+            >
+              <div>
+                <h2 className="text-base font-extrabold text-brand-navy">
+                  More Details (Optional)
+                </h2>
+                <p className="text-xs text-brand-muted">
+                  Company name, city, duty hours, benefits, description, WhatsApp override &amp; SEO.
+                </p>
+              </div>
+              <ChevronDown
+                className={`h-5 w-5 text-brand-primary transition-transform ${
+                  showMoreDetails ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
 
-              {showAdvancedSeo && (
-                <div className="mt-3 space-y-4">
+            {showMoreDetails && (
+              <div className="mt-5 pt-5 border-t border-slate-100 space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className={labelClass}>
-                      Custom URL Slug (Auto-generated if left as-is)
-                    </label>
+                    <label className={labelClass}>Company / Employer Name</label>
                     <input
                       type="text"
-                      value={form.slug}
-                      onChange={(e) => {
-                        setSlugEdited(true);
-                        updateField('slug', e.target.value);
-                      }}
-                      placeholder="auto-generated-from-title"
+                      value={form.companyName}
+                      onChange={(e) => updateField('companyName', e.target.value)}
+                      placeholder="e.g. ARM / Core Group"
                       className={inputClass}
                     />
                   </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className={labelClass}>SEO Title (Optional)</label>
-                      <input
-                        type="text"
-                        value={form.seoTitle}
-                        onChange={(e) => updateField('seoTitle', e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label className={labelClass}>SEO Description (Optional)</label>
-                      <input
-                        type="text"
-                        value={form.seoDescription}
-                        onChange={(e) => updateField('seoDescription', e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
+                  <div>
+                    <label className={labelClass}>City / Location</label>
+                    <input
+                      type="text"
+                      value={form.city}
+                      onChange={(e) => updateField('city', e.target.value)}
+                      placeholder="e.g. Jeddah / Riyadh / Dubai"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Duty Hours</label>
+                    <input
+                      type="text"
+                      value={form.dutyHours}
+                      onChange={(e) => updateField('dutyHours', e.target.value)}
+                      placeholder="e.g. 8 Hours / Day + OT"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Age Limit</label>
+                    <input
+                      type="text"
+                      value={form.ageLimit}
+                      onChange={(e) => updateField('ageLimit', e.target.value)}
+                      placeholder="e.g. 25 - 48 Years"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Experience</label>
+                    <input
+                      type="text"
+                      value={form.experience}
+                      onChange={(e) => updateField('experience', e.target.value)}
+                      placeholder="e.g. 3+ Years Gulf Experience"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Qualification</label>
+                    <input
+                      type="text"
+                      value={form.qualification}
+                      onChange={(e) => updateField('qualification', e.target.value)}
+                      placeholder="e.g. Diploma / Valid Licence"
+                      className={inputClass}
+                    />
                   </div>
                 </div>
-              )}
-            </div>
+
+                {/* Numeric Salary (optional) */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-2">
+                  <div>
+                    <label className={labelClass}>Min Salary (Numeric)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={form.salaryMin}
+                      onChange={(e) => updateField('salaryMin', e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Max Salary (Numeric)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={form.salaryMax}
+                      onChange={(e) => updateField('salaryMax', e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Currency</label>
+                    <select
+                      value={form.salaryCurrency}
+                      onChange={(e) => updateField('salaryCurrency', e.target.value)}
+                      className={inputClass}
+                    >
+                      {CURRENCIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Benefits */}
+                <div>
+                  <label className={labelClass}>Quick Benefits</label>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { key: 'accommodation' as const, label: 'Accommodation', preset: 'Provided by Company' },
+                      { key: 'transportation' as const, label: 'Transportation', preset: 'Provided by Company' },
+                      { key: 'food' as const, label: 'Food Allowance', preset: 'Provided / Allowance' },
+                      { key: 'medicalInsurance' as const, label: 'Medical Insurance', preset: 'Provided as per Law' },
+                      { key: 'annualLeave' as const, label: 'Annual Leave', preset: 'Paid Annual Leave & Ticket' },
+                    ].map((b) => {
+                      const active = Boolean(form[b.key]);
+                      return (
+                        <button
+                          key={b.key}
+                          type="button"
+                          onClick={() => toggleBenefitPreset(b.key, b.preset)}
+                          className={`rounded-xl border px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                            active
+                              ? 'border-brand-primary bg-brand-light text-brand-primary'
+                              : 'border-slate-200 bg-slate-50 text-brand-muted hover:bg-slate-100'
+                          }`}
+                        >
+                          {active ? '✓ ' : '+ '}
+                          {b.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className={labelClass}>Additional Notes / Description</label>
+                  <textarea
+                    rows={3}
+                    value={form.description}
+                    onChange={(e) => updateField('description', e.target.value)}
+                    placeholder="Any extra instructions or notes..."
+                    className={inputClass}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className={labelClass}>
+                      Job WhatsApp Number (Default: {defaultWhatsapp})
+                    </label>
+                    <input
+                      type="text"
+                      value={form.whatsappNumber}
+                      onChange={(e) => updateField('whatsappNumber', e.target.value)}
+                      placeholder={`Leave blank for ${defaultWhatsapp}`}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Application Closing Date</label>
+                    <input
+                      type="date"
+                      value={form.applicationDeadline}
+                      onChange={(e) => updateField('applicationDeadline', e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={labelClass}>Custom URL Slug (Auto-generated)</label>
+                  <input
+                    type="text"
+                    value={form.slug}
+                    onChange={(e) => {
+                      setSlugEdited(true);
+                      updateField('slug', e.target.value);
+                    }}
+                    placeholder="auto-generated-from-title"
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -905,7 +857,7 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
                 <Eye className="h-4 w-4 text-brand-primary" />
                 Live Public Job Card Preview
               </div>
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-brand-primary">
+              <span className="rounded-lg bg-white px-2.5 py-0.5 text-[11px] font-bold text-brand-primary">
                 Updates Automatically
               </span>
             </div>

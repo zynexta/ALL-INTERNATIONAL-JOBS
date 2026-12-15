@@ -84,7 +84,10 @@ export const getPublicJobs = asyncHandler(async (req: Request, res: Response) =>
         totalPages: 0,
       });
     }
-    filter.category = categoryId;
+    filter.$and = [
+      ...(Array.isArray(filter.$and) ? filter.$and : []),
+      { $or: [{ category: categoryId }, { categories: categoryId }] },
+    ];
   }
 
   if (jobType) {
@@ -111,6 +114,7 @@ export const getPublicJobs = asyncHandler(async (req: Request, res: Response) =>
       {
         $or: [
           { title: regex },
+          { jobRoles: regex },
           { companyName: regex },
           { city: regex },
           { shortDescription: regex },
@@ -133,6 +137,7 @@ export const getPublicJobs = asyncHandler(async (req: Request, res: Response) =>
     Job.find(filter)
       .populate('country', 'name slug flag isoCode flagImage')
       .populate('category', 'name slug icon')
+      .populate('categories', 'name slug icon')
       .sort(sortObj)
       .skip(skip)
       .limit(limit)
@@ -178,6 +183,7 @@ export const getFeaturedJobs = asyncHandler(async (req: Request, res: Response) 
   const jobs = await Job.find(filter)
     .populate('country', 'name slug flag isoCode flagImage')
     .populate('category', 'name slug icon')
+    .populate('categories', 'name slug icon')
     .sort({ displayOrder: 1, publishedAt: -1, createdAt: -1 })
     .limit(limit)
     .lean();
@@ -193,6 +199,7 @@ export const getLatestJobs = asyncHandler(async (req: Request, res: Response) =>
   const jobs = await Job.find(filter)
     .populate('country', 'name slug flag isoCode flagImage')
     .populate('category', 'name slug icon')
+    .populate('categories', 'name slug icon')
     .sort({ publishedAt: -1, createdAt: -1 })
     .limit(limit)
     .lean();
@@ -208,11 +215,17 @@ export const getPublicJobBySlug = asyncHandler(async (req: Request, res: Respons
   const job = await Job.findOne({ ...baseFilter, slug })
     .populate('country', 'name slug flag isoCode flagImage image')
     .populate('category', 'name slug icon')
+    .populate('categories', 'name slug icon')
     .lean();
 
   if (!job) {
     throw new ApiError(404, 'Job vacancy not found or no longer available');
   }
+
+  const jobCatIds = [
+    (job.category as { _id: mongoose.Types.ObjectId })._id,
+    ...((job.categories as Array<{ _id: mongoose.Types.ObjectId }>) || []).map((c) => c._id),
+  ];
 
   const relatedJobs = await Job.find({
     ...baseFilter,
@@ -221,13 +234,15 @@ export const getPublicJobBySlug = asyncHandler(async (req: Request, res: Respons
       {
         $or: [
           { country: (job.country as { _id: mongoose.Types.ObjectId })._id },
-          { category: (job.category as { _id: mongoose.Types.ObjectId })._id },
+          { category: { $in: jobCatIds } },
+          { categories: { $in: jobCatIds } },
         ],
       },
     ],
   })
     .populate('country', 'name slug flag isoCode flagImage')
     .populate('category', 'name slug icon')
+    .populate('categories', 'name slug icon')
     .sort({ publishedAt: -1, createdAt: -1 })
     .limit(4)
     .lean();
@@ -248,13 +263,21 @@ export const getAdminJobs = asyncHandler(async (req: Request, res: Response) => 
   const filter: Record<string, unknown> = {};
   if (status) filter.status = status;
   if (country && mongoose.Types.ObjectId.isValid(country)) filter.country = country;
-  if (category && mongoose.Types.ObjectId.isValid(category)) filter.category = category;
+  if (category && mongoose.Types.ObjectId.isValid(category)) {
+    filter.$and = [{ $or: [{ category }, { categories: category }] }];
+  }
   if (isFeatured === 'true') filter.isFeatured = true;
   if (isFeatured === 'false') filter.isFeatured = false;
 
   if (search) {
     const regex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    filter.$or = [{ title: regex }, { companyName: regex }, { city: regex }, { slug: regex }];
+    filter.$or = [
+      { title: regex },
+      { jobRoles: regex },
+      { companyName: regex },
+      { city: regex },
+      { slug: regex },
+    ];
   }
 
   const skip = (page - 1) * limit;
@@ -262,6 +285,7 @@ export const getAdminJobs = asyncHandler(async (req: Request, res: Response) => 
     Job.find(filter)
       .populate('country', 'name slug flag isoCode flagImage')
       .populate('category', 'name slug icon')
+      .populate('categories', 'name slug icon')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
@@ -282,6 +306,7 @@ export const getAdminJobById = asyncHandler(async (req: Request, res: Response) 
   const job = await Job.findById(req.params.id)
     .populate('country', 'name slug flag isoCode flagImage')
     .populate('category', 'name slug icon')
+    .populate('categories', 'name slug icon')
     .lean();
 
   if (!job) {
@@ -292,16 +317,29 @@ export const getAdminJobById = asyncHandler(async (req: Request, res: Response) 
 
 // ADMIN: POST /api/admin/jobs
 export const createJob = asyncHandler(async (req: Request, res: Response) => {
-  const data = req.body;
+  const data = { ...req.body };
   const countryDoc = await Country.findById(data.country).lean();
   if (!countryDoc) {
     throw new ApiError(400, 'Selected country does not exist');
   }
 
-  const categoryDoc = await Category.findById(data.category).lean();
-  if (!categoryDoc) {
-    throw new ApiError(400, 'Selected category does not exist');
+  const rawCategoryIds: string[] = Array.isArray(data.categories) && data.categories.length > 0
+    ? Array.from(new Set(data.categories))
+    : data.category
+    ? [data.category]
+    : [];
+
+  if (rawCategoryIds.length === 0) {
+    throw new ApiError(400, 'Please select at least one category');
   }
+
+  const validCatsCount = await Category.countDocuments({ _id: { $in: rawCategoryIds } });
+  if (validCatsCount !== rawCategoryIds.length) {
+    throw new ApiError(400, 'One or more selected categories do not exist');
+  }
+
+  data.categories = rawCategoryIds;
+  data.category = rawCategoryIds[0];
 
   const baseForSlug = data.slug || `${data.title}-${countryDoc.name}`;
   const slug = await generateUniqueSlug(Job, baseForSlug);
@@ -314,7 +352,8 @@ export const createJob = asyncHandler(async (req: Request, res: Response) => {
 
   const populated = await Job.findById(job._id)
     .populate('country', 'name slug flag isoCode flagImage')
-    .populate('category', 'name slug icon');
+    .populate('category', 'name slug icon')
+    .populate('categories', 'name slug icon');
 
   sendSuccess(res, populated, 'Job created successfully', 201);
 });
@@ -329,6 +368,13 @@ export const updateJob = asyncHandler(async (req: Request, res: Response) => {
 
   const data = { ...req.body };
 
+  if (Array.isArray(data.categories) && data.categories.length > 0) {
+    data.categories = Array.from(new Set(data.categories));
+    data.category = data.categories[0];
+  } else if (data.category && !data.categories) {
+    data.categories = [data.category];
+  }
+
   if (data.slug && data.slug !== existing.slug) {
     data.slug = await generateUniqueSlug(Job, data.slug, id);
   }
@@ -342,7 +388,8 @@ export const updateJob = asyncHandler(async (req: Request, res: Response) => {
     runValidators: true,
   })
     .populate('country', 'name slug flag isoCode flagImage')
-    .populate('category', 'name slug icon');
+    .populate('category', 'name slug icon')
+    .populate('categories', 'name slug icon');
 
   if (data.posterImage !== undefined && existing.posterImage && data.posterImage !== existing.posterImage) {
     await deleteStoredImageByUrl(existing.posterImage);

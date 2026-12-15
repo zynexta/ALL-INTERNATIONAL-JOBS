@@ -14,13 +14,13 @@ import {
   ArrowLeft,
   Flame,
   BadgeCheck,
-  FileText,
 } from 'lucide-react';
 import { PublicShell } from '@/components/layout/PublicShell';
 import { JobCard } from '@/components/jobs/JobCard';
 import { JobShareButtons } from '@/components/jobs/JobShareButtons';
+import { PosterLightbox } from '@/components/jobs/PosterLightbox';
+import { JobApplyBox } from '@/components/jobs/JobApplyBox';
 import { CountryFlag } from '@/components/ui/CountryFlag';
-import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 import { serverFetch } from '@/lib/api';
 import { getPublicShellData } from '@/lib/publicData';
 import { formatDate, formatSalary, resolveImageUrl } from '@/lib/utils';
@@ -108,13 +108,6 @@ export default async function JobDetailsPage({
       ? `${job.ageMin}+ Years`
       : '');
 
-  const whatsappApplyUrl = buildJobWhatsAppApplyUrl({
-    whatsappNumber: job.whatsappNumber || settings.whatsappNumber,
-    jobTitle: job.title,
-    countryName: job.country?.name || 'Abroad',
-    jobUrl,
-  });
-
   // JobPosting JSON-LD Structured Data
   const jsonLd = {
     '@context': 'https://schema.org/',
@@ -152,14 +145,21 @@ export default async function JobDetailsPage({
       : {}),
   };
 
+  const categoryNames =
+    job.categories && job.categories.length > 0
+      ? job.categories.map((c) => c.name).join(', ')
+      : job.category?.name;
+
   const quickSpecs = [
-    { label: 'Salary', value: salaryText, icon: Banknote },
+    ...(job.salaryMin || job.salaryMax || job.salaryDescription
+      ? [{ label: 'Salary', value: salaryText, icon: Banknote }]
+      : []),
     {
       label: 'Location',
       value: job.city ? `${job.city}, ${job.country?.name}` : job.country?.name,
       icon: MapPin,
     },
-    { label: 'Category', value: job.category?.name, icon: Briefcase },
+    { label: 'Category', value: categoryNames, icon: Briefcase },
     { label: 'Job Type', value: job.jobType, icon: Clock },
     { label: 'Recruitment Type', value: job.recruitmentType, icon: BadgeCheck },
     ...(job.vacancies ? [{ label: 'Vacancies', value: `${job.vacancies} Positions`, icon: Users }] : []),
@@ -233,15 +233,26 @@ export default async function JobDetailsPage({
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Main Job Details */}
           <div className="lg:col-span-8 space-y-6">
-            {/* Poster Image (Original proportions, object-contain) */}
-            {posterUrl && (
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#F8FAFC] p-3 shadow-card flex justify-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={posterUrl}
-                  alt={job.title}
-                  className="max-h-[620px] w-auto max-w-full rounded-xl object-contain"
-                />
+            {/* Poster Image (Original proportions, click-to-zoom lightbox) */}
+            {posterUrl && <PosterLightbox src={posterUrl} alt={job.title} />}
+
+            {/* Roles Listed in This Poster (for multi-role posters) */}
+            {job.jobRoles && job.jobRoles.length > 0 && (
+              <div className="rounded-2xl border border-blue-100 bg-white p-5 sm:p-6 shadow-card">
+                <h2 className="text-base sm:text-lg font-extrabold text-brand-navy mb-3">
+                  Positions Available in This Recruitment
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {job.jobRoles.map((role) => (
+                    <span
+                      key={role}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-blue-100 bg-[#F2F7FF] px-3 py-1.5 text-xs sm:text-sm font-bold text-brand-navy"
+                    >
+                      <Briefcase className="h-3.5 w-3.5 text-brand-primary shrink-0" />
+                      {role}
+                    </span>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -402,40 +413,18 @@ export default async function JobDetailsPage({
 
           {/* Right Sticky Apply Sidebar */}
           <aside className="lg:col-span-4">
-            <div className="sticky top-24 space-y-6">
-              <div className="rounded-2xl border border-brand-primary/20 bg-white p-6 shadow-card">
-                <h2 className="text-xl font-extrabold text-brand-navy">
-                  Apply via WhatsApp
-                </h2>
-                <p className="mt-2 text-sm text-brand-muted leading-relaxed">
-                  {settings.whatsappApplicationNote ||
-                    'Send your CV, licence copy, full-size photo, and passport copy in a single PDF through WhatsApp.'}
-                </p>
-
-                <div className="mt-5 rounded-xl bg-brand-light p-4 border border-brand-primary/15">
-                  <div className="flex items-start gap-2.5 text-xs font-semibold text-brand-navy">
-                    <FileText className="h-4 w-4 text-brand-primary shrink-0 mt-0.5" />
-                    <span>
-                      Prepare 1 combined PDF: CV + Licence + Full-size Photo + Passport Copy
-                    </span>
-                  </div>
-                </div>
-
-                <a
-                  href={whatsappApplyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-5 flex w-full items-center justify-center gap-2.5 rounded-xl bg-brand-success px-6 py-4 text-base font-extrabold text-white shadow-lg hover:bg-emerald-600 transition-all"
-                >
-                  <WhatsAppIcon className="h-5 w-5" />
-                  Apply on WhatsApp
-                </a>
-
-                <p className="mt-3 text-center text-xs font-medium text-brand-muted">
-                  Official Number: {settings.contactPhone || '+91 8301067734'}
-                </p>
-              </div>
-            </div>
+            <JobApplyBox
+              whatsappNumber={job.whatsappNumber || settings.whatsappNumber}
+              jobTitle={job.title}
+              countryName={job.country?.name || 'Abroad'}
+              jobUrl={jobUrl}
+              jobRoles={job.jobRoles || []}
+              applicationNote={
+                settings.whatsappApplicationNote ||
+                'Send your CV, licence copy, full-size photo, and passport copy in a single PDF through WhatsApp.'
+              }
+              contactPhone={settings.contactPhone || '+91 8301067734'}
+            />
           </aside>
         </div>
 

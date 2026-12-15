@@ -70,6 +70,7 @@ export const getPublicCountryBySlug = asyncHandler(async (req: Request, res: Res
   })
     .populate('country', 'name slug flag isoCode flagImage')
     .populate('category', 'name slug icon')
+    .populate('categories', 'name slug icon')
     .sort({ publishedAt: -1, createdAt: -1 })
     .lean();
 

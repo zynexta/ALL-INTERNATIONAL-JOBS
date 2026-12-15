@@ -18,6 +18,8 @@ export interface IJob extends Document {
   country: mongoose.Types.ObjectId;
   city: string;
   category: mongoose.Types.ObjectId;
+  categories: mongoose.Types.ObjectId[];
+  jobRoles: string[];
   jobType: string;
   recruitmentType: string;
   salaryMin?: number;
@@ -96,6 +98,17 @@ const jobSchema = new Schema<IJob>(
       ref: 'Category',
       required: [true, 'Category is required'],
       index: true,
+    },
+    categories: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: 'Category',
+        index: true,
+      },
+    ],
+    jobRoles: {
+      type: [String],
+      default: [],
     },
     jobType: {
       type: String,
@@ -276,6 +289,7 @@ jobSchema.index({
   title: 'text',
   companyName: 'text',
   city: 'text',
+  jobRoles: 'text',
   shortDescription: 'text',
   description: 'text',
 });
