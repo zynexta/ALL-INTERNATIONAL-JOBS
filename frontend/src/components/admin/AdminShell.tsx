@@ -153,26 +153,29 @@ export const AdminShell: React.FC<{ children: React.ReactNode }> = ({ children }
 
       {/* Main Content */}
       <div className="relative z-10 flex flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-white/70 bg-white/70 backdrop-blur-xl px-4 sm:px-6 shadow-sm">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-blue-100/80 bg-white/80 backdrop-blur-xl px-3.5 sm:px-6 shadow-sm">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden rounded-lg border border-slate-200 p-2 text-brand-navy"
+              className="lg:hidden shrink-0 rounded-xl border border-blue-100 bg-white p-2 text-brand-navy shadow-sm hover:bg-brand-light transition-colors"
               aria-label="Open Sidebar"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <h2 className="text-sm sm:text-base font-bold text-brand-navy">
-              ALL INTERNATIONAL JOBS — Admin Portal
+            <h2 className="truncate text-sm sm:text-base font-extrabold text-brand-navy">
+              <span className="sm:hidden">Admin Portal</span>
+              <span className="hidden sm:inline">
+                ALL INTERNATIONAL JOBS — Admin Portal
+              </span>
             </h2>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 shrink-0">
             <Link
               href="/"
               target="_blank"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-brand-primary hover:bg-brand-light"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-100 bg-white px-3 py-2 text-xs font-bold text-brand-primary shadow-sm hover:bg-brand-light whitespace-nowrap transition-colors"
             >
               View Site <ExternalLink className="h-3.5 w-3.5" />
             </Link>
