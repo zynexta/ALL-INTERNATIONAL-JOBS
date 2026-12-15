@@ -178,7 +178,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
               : 'Drag & drop image here, or click to browse'}
           </span>
           <span className="mt-1 text-[11px] text-brand-muted">
-            Supported: JPG, PNG, WEBP, SVG • Max size: 5 MB
+            Supported: JPG, PNG, WEBP, SVG • Max size: 4 MB
           </span>
         </div>
       )}

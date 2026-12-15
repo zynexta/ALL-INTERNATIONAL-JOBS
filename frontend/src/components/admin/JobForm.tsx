@@ -385,33 +385,22 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Top Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin/jobs"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-brand-navy hover:bg-brand-light"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <div>
-            <h1 className="text-2xl font-extrabold text-brand-navy">
-              {mode === 'create' ? 'Post New Job Poster' : 'Edit Job Poster'}
-            </h1>
-            <p className="text-xs text-brand-muted">
-              Upload your poster, pick the country &amp; categories, and publish in seconds.
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-6 py-3 text-sm font-bold text-white shadow-md hover:bg-brand-navy disabled:opacity-60 transition-colors"
+      {/* Top Header */}
+      <div className="flex items-center gap-3">
+        <Link
+          href="/admin/jobs"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-brand-navy hover:bg-brand-light"
         >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          {mode === 'create' ? 'Save & Publish' : 'Update Job'}
-        </button>
+          <ArrowLeft className="h-4 w-4" />
+        </Link>
+        <div>
+          <h1 className="text-2xl font-extrabold text-brand-navy">
+            {mode === 'create' ? 'Post New Job Poster' : 'Edit Job Poster'}
+          </h1>
+          <p className="text-xs text-brand-muted">
+            Upload your poster, pick the country &amp; categories, and publish in seconds.
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -846,6 +835,24 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Bottom Form Submit Bar */}
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3 rounded-2xl border border-blue-100 bg-white p-4 shadow-card">
+            <Link
+              href="/admin/jobs"
+              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-5 py-3 text-sm font-bold text-brand-navy hover:bg-slate-100 transition-colors"
+            >
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-7 py-3.5 text-sm font-bold text-white shadow-md hover:bg-brand-navy disabled:opacity-60 transition-colors"
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {mode === 'create' ? 'Save & Publish' : 'Update Job'}
+            </button>
           </div>
         </div>
 
