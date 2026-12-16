@@ -206,9 +206,9 @@ export const JobCard: React.FC<JobCardProps> = ({
           )}
         </div>
 
-        {/* 3. Job Metadata Pills */}
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-md bg-[#EAF3FF] px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-brand-navy max-w-full">
+        {/* 3. Job Metadata Pills (single clean aligned row) */}
+        <div className="mt-2 flex items-center gap-1.5 min-w-0">
+          <span className="inline-flex items-center gap-1 rounded-md bg-[#EAF3FF] px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-brand-navy min-w-0 truncate">
             {flagUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -217,22 +217,19 @@ export const JobCard: React.FC<JobCardProps> = ({
                 className="h-2.5 w-4 rounded-[2px] object-cover shrink-0"
               />
             ) : (
-              <span>{job.country?.flag || '🌍'}</span>
+              <span className="shrink-0">{job.country?.flag || '🌍'}</span>
             )}
             <span className="truncate">{locationText}</span>
           </span>
 
-          {jobCategories.slice(0, 2).map((cat) => (
-            <span
-              key={cat._id || cat.name}
-              className="hidden sm:inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-brand-text"
-            >
-              {cat.name}
-            </span>
-          ))}
-          {jobCategories.length > 2 && (
-            <span className="hidden sm:inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-muted">
-              +{jobCategories.length - 2}
+          {jobCategories.length > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-brand-text shrink-0 max-w-[48%]">
+              <span className="truncate">{jobCategories[0].name}</span>
+              {jobCategories.length > 1 && (
+                <span className="rounded bg-brand-light px-1 py-px text-[9px] font-extrabold text-brand-primary shrink-0">
+                  +{jobCategories.length - 1}
+                </span>
+              )}
             </span>
           )}
         </div>
