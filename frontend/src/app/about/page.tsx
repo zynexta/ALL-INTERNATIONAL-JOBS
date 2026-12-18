@@ -15,6 +15,7 @@ import {
 import { PublicShell } from '@/components/layout/PublicShell';
 import { WhyChooseUsSection } from '@/components/home/WhyChooseUsSection';
 import { WhatsAppCtaBanner } from '@/components/home/WhatsAppCtaBanner';
+import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { getPublicShellData } from '@/lib/publicData';
 
 export const dynamic = 'force-dynamic';
@@ -65,6 +66,12 @@ export default async function AboutPage() {
 
   return (
     <PublicShell>
+      <BreadcrumbJsonLd
+        items={[
+          { name: 'Home', path: '/' },
+          { name: 'About Us', path: '/about' },
+        ]}
+      />
       {/* Modern Hero Banner extending behind floating navbar */}
       <section className="relative -mt-[82px] overflow-hidden bg-gradient-to-br from-[#041F48] via-[#073B78] to-[#0878E8] pt-32 sm:pt-36 pb-20 sm:pb-24 text-white">
         {/* Decorative background glows */}

@@ -10,7 +10,10 @@ const manrope = Manrope({
   display: 'swap',
 });
 
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://allinternationaljobs.com').replace(
+  /\/+$/,
+  ''
+);
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
 
 export const metadata: Metadata = {
@@ -30,42 +33,46 @@ export const metadata: Metadata = {
   },
   ...(googleVerification ? { verification: { google: googleVerification } } : {}),
   title: {
-    default: 'ALL INTERNATIONAL JOBS | Overseas Job Vacancies & International Recruitment',
-    template: '%s | ALL INTERNATIONAL JOBS',
+    default: 'All International Jobs | Overseas Job Vacancies',
+    template: '%s | All International Jobs',
   },
   description:
-    'Explore verified overseas job vacancies across Saudi Arabia, UAE, Qatar, Kuwait, Oman, and Bahrain. Apply easily via WhatsApp.',
+    'Explore overseas job vacancies across Gulf countries, Europe and other global destinations. Find international job opportunities and apply directly through WhatsApp.',
   icons: {
-    icon: '/images/logo.png',
-    shortcut: '/images/logo.png',
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/images/logo.png', type: 'image/png' },
+    ],
+    shortcut: '/favicon.ico',
     apple: '/images/logo.png',
   },
   openGraph: {
     type: 'website',
-    siteName: 'ALL INTERNATIONAL JOBS',
-    title: 'ALL INTERNATIONAL JOBS | Your Gateway to Global Career Opportunities',
+    siteName: 'All International Jobs',
+    url: '/',
+    title: 'All International Jobs | Overseas Job Vacancies',
     description:
-      'Explore the latest overseas job vacancies and take the next step towards your international career.',
+      'Explore overseas job vacancies across Gulf countries, Europe and other global destinations. Find international job opportunities and apply directly through WhatsApp.',
     images: [
       {
         url: '/images/hero-workforce.jpg',
         width: 1200,
         height: 630,
-        alt: 'ALL INTERNATIONAL JOBS — Global Career Opportunities',
+        alt: 'All International Jobs — Overseas Job Vacancies',
       },
       {
         url: '/images/logo.png',
         width: 512,
         height: 512,
-        alt: 'ALL INTERNATIONAL JOBS Logo',
+        alt: 'All International Jobs Logo',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ALL INTERNATIONAL JOBS | Your Gateway to Global Career Opportunities',
+    title: 'All International Jobs | Overseas Job Vacancies',
     description:
-      'Explore verified overseas job vacancies across Saudi Arabia, UAE, Qatar, Kuwait, Oman, and Bahrain. Apply easily via WhatsApp.',
+      'Explore overseas job vacancies across Gulf countries, Europe and other global destinations. Find international job opportunities and apply directly through WhatsApp.',
     images: ['/images/hero-workforce.jpg'],
   },
 };

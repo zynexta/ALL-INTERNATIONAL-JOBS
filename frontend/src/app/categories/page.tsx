@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { PublicShell } from '@/components/layout/PublicShell';
 import { CategoryCard } from '@/components/categories/CategoryCard';
+import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { getPublicShellData } from '@/lib/publicData';
 
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,12 @@ export default async function CategoriesPage() {
 
   return (
     <PublicShell>
+      <BreadcrumbJsonLd
+        items={[
+          { name: 'Home', path: '/' },
+          { name: 'Categories', path: '/categories' },
+        ]}
+      />
       <section className="bg-gradient-to-r from-brand-navy to-brand-primary py-12 text-white">
         <div className="container-page">
           <h1 className="text-3xl sm:text-4xl font-extrabold">Job Categories</h1>

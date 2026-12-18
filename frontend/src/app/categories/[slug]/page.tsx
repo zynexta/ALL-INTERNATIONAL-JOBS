@@ -6,6 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import { PublicShell } from '@/components/layout/PublicShell';
 import { JobCard } from '@/components/jobs/JobCard';
 import { DynamicIcon } from '@/components/ui/DynamicIcon';
+import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { serverFetch } from '@/lib/api';
 import { Category, Job } from '@/types';
 
@@ -58,6 +59,13 @@ export default async function CategoryDetailsPage({
 
   return (
     <PublicShell>
+      <BreadcrumbJsonLd
+        items={[
+          { name: 'Home', path: '/' },
+          { name: 'Categories', path: '/categories' },
+          { name: category.name, path: `/categories/${category.slug}` },
+        ]}
+      />
       <section className="bg-gradient-to-r from-brand-navy to-brand-primary py-12 text-white">
         <div className="container-page">
           <Link

@@ -20,6 +20,7 @@ import { JobCard } from '@/components/jobs/JobCard';
 import { JobShareButtons } from '@/components/jobs/JobShareButtons';
 import { PosterLightbox } from '@/components/jobs/PosterLightbox';
 import { JobApplyBox } from '@/components/jobs/JobApplyBox';
+import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { CountryFlag } from '@/components/ui/CountryFlag';
 import { serverFetch } from '@/lib/api';
 import { getPublicShellData } from '@/lib/publicData';
@@ -108,42 +109,64 @@ export default async function JobDetailsPage({
       ? `${job.ageMin}+ Years`
       : '');
 
-  // JobPosting JSON-LD Structured Data
-  const jsonLd = {
-    '@context': 'https://schema.org/',
-    '@type': 'JobPosting',
-    title: job.title,
-    description: job.description,
-    datePosted: job.publishedAt || job.createdAt,
-    ...(job.applicationDeadline ? { validThrough: job.applicationDeadline } : {}),
-    employmentType: job.jobType.toUpperCase().replace('-', '_'),
-    hiringOrganization: {
-      '@type': 'Organization',
-      name: job.companyName,
-    },
-    jobLocation: {
-      '@type': 'Place',
-      address: {
-        '@type': 'PostalAddress',
-        addressLocality: job.city || undefined,
-        addressCountry: job.country?.name,
-      },
-    },
-    ...(job.salaryMin || job.salaryMax
-      ? {
-          baseSalary: {
-            '@type': 'MonetaryAmount',
-            currency: job.salaryCurrency || 'SAR',
-            value: {
-              '@type': 'QuantitativeValue',
-              minValue: job.salaryMin,
-              maxValue: job.salaryMax,
-              unitText: 'MONTH',
-            },
+  const factualDescription =
+    job.description ||
+    job.shortDescription ||
+    (job.jobRoles && job.jobRoles.length > 0
+      ? `${job.title} (${job.jobRoles.join(', ')}) in ${job.country?.name || 'Abroad'}.`
+      : `${job.title} overseas job vacancy in ${job.country?.name || 'Abroad'}.`);
+
+  const isEligibleForJobPosting = Boolean(
+    job.title &&
+      factualDescription &&
+      (job.publishedAt || job.createdAt) &&
+      job.companyName &&
+      job.country?.name
+  );
+
+  // JobPosting JSON-LD Structured Data (emitted only when all Google-required properties are genuinely present)
+  const jsonLd = isEligibleForJobPosting
+    ? {
+        '@context': 'https://schema.org/',
+        '@type': 'JobPosting',
+        title: job.title,
+        description: factualDescription,
+        datePosted: job.publishedAt || job.createdAt,
+        ...(job.applicationDeadline ? { validThrough: job.applicationDeadline } : {}),
+        ...(job.jobType ? { employmentType: job.jobType.toUpperCase().replace('-', '_') } : {}),
+        hiringOrganization: {
+          '@type': 'Organization',
+          name: job.companyName,
+        },
+        jobLocation: {
+          '@type': 'Place',
+          address: {
+            '@type': 'PostalAddress',
+            ...(job.city ? { addressLocality: job.city } : {}),
+            addressCountry: job.country.name,
           },
-        }
-      : {}),
-  };
+        },
+        ...(job.salaryMin || job.salaryMax
+          ? {
+              baseSalary: {
+                '@type': 'MonetaryAmount',
+                currency: job.salaryCurrency || 'SAR',
+                value: {
+                  '@type': 'QuantitativeValue',
+                  ...(job.salaryMin ? { minValue: job.salaryMin } : {}),
+                  ...(job.salaryMax ? { maxValue: job.salaryMax } : {}),
+                  unitText:
+                    job.salaryPeriod === 'Daily'
+                      ? 'DAY'
+                      : job.salaryPeriod === 'Hourly'
+                      ? 'HOUR'
+                      : 'MONTH',
+                },
+              },
+            }
+          : {}),
+      }
+    : null;
 
   const categoryNames =
     job.categories && job.categories.length > 0
@@ -179,10 +202,19 @@ export default async function JobDetailsPage({
 
   return (
     <PublicShell>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      <BreadcrumbJsonLd
+        items={[
+          { name: 'Home', path: '/' },
+          { name: 'Jobs', path: '/jobs' },
+          { name: job.title, path: `/jobs/${job.slug}` },
+        ]}
       />
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
 
       {/* Top Breadcrumb Banner */}
       <section className="bg-brand-navy py-8 text-white">

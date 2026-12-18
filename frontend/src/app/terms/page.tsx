@@ -4,6 +4,11 @@ import { PublicShell } from '@/components/layout/PublicShell';
 
 export const metadata: Metadata = {
   title: 'Terms & Conditions',
+  description:
+    'Terms and Conditions for using All International Jobs to explore overseas vacancies and apply via WhatsApp.',
+  alternates: {
+    canonical: '/terms',
+  },
 };
 
 export default function TermsPage() {

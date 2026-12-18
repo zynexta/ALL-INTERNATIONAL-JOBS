@@ -5,6 +5,7 @@ import { PublicShell } from '@/components/layout/PublicShell';
 import { ContactForm } from '@/components/contact/ContactForm';
 import { SocialLinksBar } from '@/components/ui/SocialLinksBar';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
+import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { getPublicShellData } from '@/lib/publicData';
 import { buildGeneralWhatsAppUrl } from '@/lib/whatsapp';
 
@@ -25,6 +26,12 @@ export default async function ContactPage() {
 
   return (
     <PublicShell>
+      <BreadcrumbJsonLd
+        items={[
+          { name: 'Home', path: '/' },
+          { name: 'Contact Us', path: '/contact' },
+        ]}
+      />
       <section className="bg-gradient-to-r from-brand-navy to-brand-primary py-12 text-white">
         <div className="container-page">
           <h1 className="text-3xl sm:text-4xl font-extrabold">Contact Us</h1>

@@ -4,6 +4,11 @@ import { PublicShell } from '@/components/layout/PublicShell';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
+  description:
+    'Privacy Policy for All International Jobs — how we handle contact inquiries and WhatsApp job applications.',
+  alternates: {
+    canonical: '/privacy-policy',
+  },
 };
 
 export default function PrivacyPolicyPage() {

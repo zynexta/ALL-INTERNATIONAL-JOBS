@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Search,
@@ -56,6 +57,7 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
   const [jobs, setJobs] = useState<Job[]>(initialJobs);
   const [meta, setMeta] = useState<PaginationMeta>(initialMeta);
   const [loading, setLoading] = useState(false);
+  const isFirstMount = useRef(true);
 
   useEffect(() => {
     setSearch(searchParams.get('search') || '');
@@ -90,6 +92,11 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
   );
 
   useEffect(() => {
+    if (isFirstMount.current) {
+      isFirstMount.current = false;
+      return;
+    }
+
     const paramsObj: Record<string, string | number> = { page, limit: 12, sort };
     if (search.trim()) paramsObj.search = search.trim();
     if (country) paramsObj.country = country;
@@ -324,20 +331,43 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
           ))}
         </div>
       ) : jobs.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-card">
-          <h3 className="text-lg font-bold text-brand-navy">No matching jobs found</h3>
-          <p className="mt-2 text-sm text-brand-muted">
-            Try adjusting your search keywords, country, or category filters.
-          </p>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="mt-5 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-navy transition-colors"
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 sm:p-12 text-center shadow-card space-y-6">
+          <div>
+            <h2 className="text-xl font-extrabold text-brand-navy">
+              {hasActiveFilters
+                ? 'No vacancies match your current filters'
+                : 'No active job vacancies are currently listed'}
+            </h2>
+            <p className="mt-2 max-w-xl mx-auto text-sm text-brand-muted leading-relaxed">
+              {hasActiveFilters
+                ? 'Try clearing or adjusting your search keywords, country, or category filters to see all available overseas opportunities.'
+                : 'New international job openings across Gulf countries, Europe, and other destinations are updated regularly. Explore destinations below or contact our recruitment desk directly.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-navy transition-colors"
+              >
+                Reset All Filters
+              </button>
+            )}
+            <Link
+              href="/countries"
+              className="rounded-xl border border-blue-200 bg-brand-light px-5 py-2.5 text-sm font-bold text-brand-navy hover:bg-brand-primary hover:text-white transition-colors"
             >
-              Reset All Filters
-            </button>
-          )}
+              Browse Countries
+            </Link>
+            <Link
+              href="/categories"
+              className="rounded-xl border border-blue-200 bg-white px-5 py-2.5 text-sm font-bold text-brand-navy hover:bg-brand-light transition-colors"
+            >
+              Browse Categories
+            </Link>
+          </div>
         </div>
       ) : (
         <>

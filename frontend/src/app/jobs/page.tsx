@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { PublicShell } from '@/components/layout/PublicShell';
 import { JobsListingClient } from '@/components/jobs/JobsListingClient';
+import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { getPublicShellData } from '@/lib/publicData';
 import { serverFetchWithMeta } from '@/lib/api';
 import { Job } from '@/types';
@@ -24,7 +25,7 @@ export default async function JobsPage({
 }) {
   const sp = await searchParams;
   const query = new URLSearchParams();
-  ['search', 'country', 'category', 'jobType', 'minSalary', 'sort', 'page'].forEach((k) => {
+  ['search', 'country', 'category', 'jobType', 'urgent', 'freeRecruitment', 'sort', 'page'].forEach((k) => {
     const val = sp[k];
     if (typeof val === 'string' && val) query.set(k, val);
   });
@@ -37,6 +38,12 @@ export default async function JobsPage({
 
   return (
     <PublicShell>
+      <BreadcrumbJsonLd
+        items={[
+          { name: 'Home', path: '/' },
+          { name: 'Overseas Job Vacancies', path: '/jobs' },
+        ]}
+      />
       {/* Page Banner */}
       <section className="bg-gradient-to-r from-brand-navy to-brand-primary py-12 text-white">
         <div className="container-page">

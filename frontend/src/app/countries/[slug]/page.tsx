@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { PublicShell } from '@/components/layout/PublicShell';
 import { JobCard } from '@/components/jobs/JobCard';
+import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { serverFetch } from '@/lib/api';
 import { getCountryFlagUrl, resolveImageUrl } from '@/lib/utils';
 import { Country, Job } from '@/types';
@@ -65,6 +66,13 @@ export default async function CountryDetailsPage({
 
   return (
     <PublicShell>
+      <BreadcrumbJsonLd
+        items={[
+          { name: 'Home', path: '/' },
+          { name: 'Countries', path: '/countries' },
+          { name: country.name, path: `/countries/${country.slug}` },
+        ]}
+      />
       <section className="relative overflow-hidden bg-brand-navy py-14 text-white">
         {bannerImg && (
           // eslint-disable-next-line @next/next/no-img-element

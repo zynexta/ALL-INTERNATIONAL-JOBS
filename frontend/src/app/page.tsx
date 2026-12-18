@@ -13,15 +13,14 @@ import { getHomepageData } from '@/lib/publicData';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { settings } = await getHomepageData();
-  const title =
-    settings.defaultSeoTitle ||
-    `${settings.siteName} | ${settings.siteTagline || 'Overseas Job Vacancies'}`;
+  const title = 'All International Jobs | Overseas Job Vacancies';
   const description =
-    settings.defaultSeoDescription || settings.siteTagline || settings.heroDescription;
+    'Explore overseas job vacancies across Gulf countries, Europe and other global destinations. Find international job opportunities and apply directly through WhatsApp.';
 
   return {
-    title,
+    title: {
+      absolute: title,
+    },
     description,
     alternates: {
       canonical: '/',
@@ -30,7 +29,21 @@ export async function generateMetadata(): Promise<Metadata> {
       title,
       description,
       url: '/',
-      siteName: settings.siteName,
+      siteName: 'All International Jobs',
+      images: [
+        {
+          url: '/images/hero-workforce.jpg',
+          width: 1200,
+          height: 630,
+          alt: 'All International Jobs — Overseas Job Vacancies',
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: ['/images/hero-workforce.jpg'],
     },
   };
 }
@@ -50,7 +63,7 @@ export default async function HomePage() {
     {
       '@context': 'https://schema.org',
       '@type': 'Organization',
-      name: settings.siteName || 'ALL INTERNATIONAL JOBS',
+      name: 'All International Jobs',
       url: siteUrl,
       logo: `${siteUrl}/images/logo.png`,
       ...(settings.email ? { email: settings.email } : {}),
@@ -60,7 +73,7 @@ export default async function HomePage() {
     {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
-      name: settings.siteName || 'ALL INTERNATIONAL JOBS',
+      name: 'All International Jobs',
       url: siteUrl,
       potentialAction: {
         '@type': 'SearchAction',
