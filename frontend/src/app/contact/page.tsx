@@ -14,6 +14,9 @@ export const metadata: Metadata = {
   title: 'Contact Us',
   description:
     'Get in touch with ALL INTERNATIONAL JOBS via phone, WhatsApp, email, or our online contact form.',
+  alternates: {
+    canonical: '/contact',
+  },
 };
 
 export default async function ContactPage() {

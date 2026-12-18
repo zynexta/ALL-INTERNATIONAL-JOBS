@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   title: 'Overseas Job Vacancies',
   description:
     'Browse verified international job vacancies by country, category, salary, and job type. Apply directly via WhatsApp.',
+  alternates: {
+    canonical: '/jobs',
+  },
 };
 
 export default async function JobsPage({

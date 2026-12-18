@@ -20,11 +20,22 @@ export async function generateMetadata({
   const data = await serverFetch<{ country: Country }>(`/countries/${slug}`);
   if (!data?.country) return { title: 'Country Not Found' };
 
+  const title = `Jobs in ${data.country.name}`;
+  const description =
+    data.country.description ||
+    `Explore active overseas job vacancies in ${data.country.name}.`;
+
   return {
-    title: `Jobs in ${data.country.name}`,
-    description:
-      data.country.description ||
-      `Explore active overseas job vacancies in ${data.country.name}.`,
+    title,
+    description,
+    alternates: {
+      canonical: `/countries/${slug}`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `/countries/${slug}`,
+    },
   };
 }
 

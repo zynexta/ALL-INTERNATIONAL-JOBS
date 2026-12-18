@@ -10,6 +10,9 @@ export const metadata: Metadata = {
   title: 'Job Categories',
   description:
     'Browse overseas job categories including Drivers, Construction, Electrical, Technician, Engineers, Hospitality, Healthcare, Welders, Plumbers, and more.',
+  alternates: {
+    canonical: '/categories',
+  },
 };
 
 export default async function CategoriesPage() {

@@ -23,6 +23,9 @@ export const metadata: Metadata = {
   title: 'About Us',
   description:
     'Learn about ALL INTERNATIONAL JOBS — our mission, vision, recruitment approach, and commitment to connecting global talent with verified employers.',
+  alternates: {
+    canonical: '/about',
+  },
 };
 
 export default async function AboutPage() {

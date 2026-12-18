@@ -53,3 +53,4 @@ export default function HomeLoading() {
     </div>
   );
 }
+

@@ -23,9 +23,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
+    alternates: {
+      canonical: '/',
+    },
     openGraph: {
       title,
       description,
+      url: '/',
       siteName: settings.siteName,
     },
   };
@@ -33,9 +37,45 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const { settings, countries, categories, latestJobs } = await getHomepageData();
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://allinternationaljobs.com').replace(
+    /\/+$/,
+    ''
+  );
+
+  const sameAs = Object.values(settings.socialLinks || {}).filter(
+    (v): v is string => typeof v === 'string' && v.trim().length > 0
+  );
+
+  const structuredData = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: settings.siteName || 'ALL INTERNATIONAL JOBS',
+      url: siteUrl,
+      logo: `${siteUrl}/images/logo.png`,
+      ...(settings.email ? { email: settings.email } : {}),
+      ...(settings.contactPhone ? { telephone: settings.contactPhone } : {}),
+      ...(sameAs.length > 0 ? { sameAs } : {}),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: settings.siteName || 'ALL INTERNATIONAL JOBS',
+      url: siteUrl,
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${siteUrl}/jobs?search={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
+    },
+  ];
 
   return (
     <PublicShell>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <HeroSection settings={settings} countries={countries} />
       <CountriesSection countries={countries} />
       <CategoriesSection categories={categories} />

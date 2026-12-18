@@ -20,11 +20,22 @@ export async function generateMetadata({
   const data = await serverFetch<{ category: Category }>(`/categories/${slug}`);
   if (!data?.category) return { title: 'Category Not Found' };
 
+  const title = `${data.category.name} Jobs Abroad`;
+  const description =
+    data.category.description ||
+    `Explore active overseas ${data.category.name} job vacancies.`;
+
   return {
-    title: `${data.category.name} Jobs Abroad`,
-    description:
-      data.category.description ||
-      `Explore active overseas ${data.category.name} job vacancies.`,
+    title,
+    description,
+    alternates: {
+      canonical: `/categories/${slug}`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `/categories/${slug}`,
+    },
   };
 }
 

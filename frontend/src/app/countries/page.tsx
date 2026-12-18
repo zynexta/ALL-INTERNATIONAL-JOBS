@@ -10,6 +10,9 @@ export const metadata: Metadata = {
   title: 'Explore Countries',
   description:
     'Browse overseas job opportunities by destination country including Saudi Arabia, UAE, Qatar, Kuwait, Oman, Bahrain, and more.',
+  alternates: {
+    canonical: '/countries',
+  },
 };
 
 export default async function CountriesPage() {
