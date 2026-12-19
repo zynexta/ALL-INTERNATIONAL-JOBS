@@ -22,6 +22,7 @@ import { CustomDropdown, DropdownOption } from '@/components/ui/CustomDropdown';
 import { DynamicIcon } from '@/components/ui/DynamicIcon';
 import { useToast } from '@/components/ui/ToastProvider';
 import { getCountryFlagUrl } from '@/lib/utils';
+import { assessJobPostingEligibility } from '@/lib/jobPosting';
 
 interface JobFormProps {
   initialJob?: Job;
@@ -277,6 +278,26 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
       updatedAt: new Date().toISOString(),
     };
   }, [form, countries, categories, selectedCategories, jobRoles, roleInput, initialJob?._id]);
+
+  const jobPostingStatus = useMemo(
+    () =>
+      assessJobPostingEligibility({
+        title: previewJob.title,
+        companyName: previewJob.companyName,
+        description: previewJob.description,
+        datePosted: previewJob.publishedAt || previewJob.createdAt,
+        countryName: previewJob.country?.name,
+        countryIsoCode: previewJob.country?.isoCode,
+        city: previewJob.city,
+        jobType: previewJob.jobType,
+        applicationDeadline: form.applicationDeadline || undefined,
+        salaryMin: previewJob.salaryMin,
+        salaryMax: previewJob.salaryMax,
+        jobRoles: previewJob.jobRoles,
+        status: previewJob.status,
+      }),
+    [previewJob, form.applicationDeadline]
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -874,6 +895,58 @@ export const JobForm: React.FC<JobFormProps> = ({ initialJob, mode }) => {
               whatsappNumber={form.whatsappNumber || defaultWhatsapp}
               isPreview
             />
+
+            {/* Compact Non-Blocking Google Jobs SEO Readiness Card */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-brand-navy">
+                  Google Jobs (JobPosting)
+                </span>
+                <span
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                    jobPostingStatus.isEligible
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : jobPostingStatus.isMultiRole
+                      ? 'bg-blue-50 text-brand-primary border border-blue-200'
+                      : 'bg-amber-50 text-amber-700 border border-amber-200'
+                  }`}
+                >
+                  {jobPostingStatus.isEligible
+                    ? 'Ready for Google Jobs'
+                    : jobPostingStatus.isMultiRole
+                    ? 'Multi-Role Poster (Breadcrumbs Only)'
+                    : 'Poster-Only (Breadcrumbs Only)'}
+                </span>
+              </div>
+
+              {jobPostingStatus.isMultiRole ? (
+                <p className="text-xs text-brand-muted leading-relaxed">
+                  Multiple job roles detected. This page will publish normally with Breadcrumb
+                  schema; single-role vacancies with full details qualify for JobPosting rich results.
+                </p>
+              ) : (
+                <>
+                  {jobPostingStatus.missingRequired.length > 0 && (
+                    <div className="text-xs text-slate-700">
+                      <span className="font-bold text-amber-800">Missing Required (Optional for poster): </span>
+                      <span>{jobPostingStatus.missingRequired.join(', ')}</span>
+                    </div>
+                  )}
+                  {jobPostingStatus.missingRecommended.length > 0 && (
+                    <div className="text-xs text-slate-500">
+                      <span className="font-semibold text-slate-600">Recommended: </span>
+                      <span>{jobPostingStatus.missingRecommended.join(', ')}</span>
+                    </div>
+                  )}
+                  {jobPostingStatus.isEligible &&
+                    jobPostingStatus.missingRecommended.length === 0 && (
+                      <p className="text-xs text-emerald-700 font-medium">
+                        All required and recommended JobPosting fields are present.
+                      </p>
+                    )}
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -28,6 +28,7 @@ import { serverFetch } from '@/lib/api';
 import { getPublicShellData } from '@/lib/publicData';
 import { formatDate, formatSalary, resolveImageUrl } from '@/lib/utils';
 import { buildJobWhatsAppApplyUrl } from '@/lib/whatsapp';
+import { assessJobPostingEligibility } from '@/lib/jobPosting';
 import { Job } from '@/types';
 
 export const dynamic = 'force-dynamic';
@@ -111,41 +112,42 @@ export default async function JobDetailsPage({
       ? `${job.ageMin}+ Years`
       : '');
 
-  const factualDescription =
-    job.description ||
-    job.shortDescription ||
-    (job.jobRoles && job.jobRoles.length > 0
-      ? `${job.title} (${job.jobRoles.join(', ')}) in ${job.country?.name || 'Abroad'}.`
-      : `${job.title} overseas job vacancy in ${job.country?.name || 'Abroad'}.`);
+  const jobPostingAssessment = assessJobPostingEligibility({
+    title: job.title,
+    companyName: job.companyName,
+    description: job.description,
+    datePosted: job.publishedAt || job.createdAt,
+    countryName: job.country?.name,
+    countryIsoCode: job.country?.isoCode,
+    city: job.city,
+    jobType: job.jobType,
+    applicationDeadline: job.applicationDeadline,
+    salaryMin: job.salaryMin,
+    salaryMax: job.salaryMax,
+    jobRoles: job.jobRoles,
+    status: job.status,
+  });
 
-  const isEligibleForJobPosting = Boolean(
-    job.title &&
-      factualDescription &&
-      (job.publishedAt || job.createdAt) &&
-      job.companyName &&
-      job.country?.name
-  );
-
-  // JobPosting JSON-LD Structured Data (emitted only when all Google-required properties are genuinely present)
-  const jsonLd = isEligibleForJobPosting
+  // JobPosting JSON-LD Structured Data (emitted only for eligible individual vacancies with genuine visible details)
+  const jsonLd = jobPostingAssessment.isEligible
     ? {
         '@context': 'https://schema.org/',
         '@type': 'JobPosting',
-        title: job.title,
-        description: factualDescription,
+        title: job.title.trim(),
+        description: jobPostingAssessment.factualDescription,
         datePosted: job.publishedAt || job.createdAt,
         ...(job.applicationDeadline ? { validThrough: job.applicationDeadline } : {}),
-        ...(job.jobType ? { employmentType: job.jobType.toUpperCase().replace('-', '_') } : {}),
+        ...(job.jobType ? { employmentType: job.jobType.toUpperCase().replace(/-/g, '_') } : {}),
         hiringOrganization: {
           '@type': 'Organization',
-          name: job.companyName,
+          name: job.companyName.trim(),
         },
         jobLocation: {
           '@type': 'Place',
           address: {
             '@type': 'PostalAddress',
-            ...(job.city ? { addressLocality: job.city } : {}),
-            addressCountry: job.country.name,
+            ...(job.city?.trim() ? { addressLocality: job.city.trim() } : {}),
+            addressCountry: jobPostingAssessment.countryCodeOrName,
           },
         },
         ...(job.salaryMin || job.salaryMax
