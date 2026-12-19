@@ -76,7 +76,7 @@ export const HeroSearchBar: React.FC<HeroSearchBarProps> = ({
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Search job title or keyword (e.g. Driver, Engineer)"
-            className="w-full bg-transparent text-sm font-medium text-brand-text placeholder:text-slate-400 focus:outline-none"
+            className="w-full bg-transparent text-sm font-medium text-brand-text placeholder:text-slate-500 focus:outline-none"
           />
         </div>
 

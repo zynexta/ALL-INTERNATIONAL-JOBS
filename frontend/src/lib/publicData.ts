@@ -105,9 +105,9 @@ export const DEFAULT_SETTINGS: WebsiteSettings = {
 
 export async function getPublicShellData() {
   const [settings, countries, categories] = await Promise.all([
-    serverFetch<WebsiteSettings>('/settings', { revalidate: 0 }),
-    serverFetch<Country[]>('/countries', { revalidate: 0 }),
-    serverFetch<Category[]>('/categories', { revalidate: 0 }),
+    serverFetch<WebsiteSettings>('/settings', { revalidate: 60 }),
+    serverFetch<Country[]>('/countries', { revalidate: 60 }),
+    serverFetch<Category[]>('/categories', { revalidate: 60 }),
   ]);
 
   return {
@@ -120,7 +120,7 @@ export async function getPublicShellData() {
 export async function getHomepageData() {
   const [shell, latestJobs] = await Promise.all([
     getPublicShellData(),
-    serverFetch<Job[]>('/jobs/latest?limit=6', { revalidate: 0 }),
+    serverFetch<Job[]>('/jobs/latest?limit=8', { revalidate: 30 }),
   ]);
 
   return {

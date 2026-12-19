@@ -57,6 +57,8 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
   const [jobs, setJobs] = useState<Job[]>(initialJobs);
   const [meta, setMeta] = useState<PaginationMeta>(initialMeta);
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState(false);
+  const lastParamsRef = useRef<Record<string, string | number>>({});
   const isFirstMount = useRef(true);
 
   useEffect(() => {
@@ -77,13 +79,15 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
 
   const fetchFilteredJobs = useCallback(
     async (paramsObj: Record<string, string | number>) => {
+      lastParamsRef.current = paramsObj;
       setLoading(true);
+      setFetchError(false);
       try {
         const res = await apiClient.get('/jobs', { params: paramsObj });
         setJobs(res.data.data || []);
         setMeta(res.data.meta || { page: 1, limit: 12, total: 0, totalPages: 0 });
       } catch {
-        setJobs([]);
+        setFetchError(true);
       } finally {
         setLoading(false);
       }
@@ -322,6 +326,22 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
           />
         </div>
       </div>
+
+      {/* Non-blocking API error banner */}
+      {fetchError && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-900">
+          <span className="font-semibold">
+            Unable to refresh job listings right now. Showing previously loaded results.
+          </span>
+          <button
+            type="button"
+            onClick={() => fetchFilteredJobs(lastParamsRef.current)}
+            className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Jobs Grid */}
       {loading ? (

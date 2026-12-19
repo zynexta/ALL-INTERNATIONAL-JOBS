@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 import {
   Plane,
   Handshake,
@@ -55,11 +56,14 @@ export const WhyChooseUsSection: React.FC<WhyChooseUsSectionProps> = ({ settings
               </div>
 
               <div className="relative overflow-hidden rounded-[38px] border-4 border-white bg-white shadow-2xl aspect-[4/3]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={visualImage}
                   alt="International workforce professionals across construction, hospitality, and technical sectors"
-                  className="h-full w-full object-cover object-center"
+                  fill
+                  loading="lazy"
+                  sizes="(max-width: 768px) 92vw, 448px"
+                  quality={80}
+                  className="object-cover object-center"
                 />
               </div>
             </div>

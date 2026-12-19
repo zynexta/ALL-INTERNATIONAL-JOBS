@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { resolveImageUrl } from '@/lib/utils';
 
 interface LogoProps {
@@ -25,10 +26,12 @@ export const Logo: React.FC<LogoProps> = ({
       href={href}
       className="inline-flex items-center gap-2.5 shrink-0 focus:outline-none"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <Image
         src={resolved}
         alt={siteName}
+        width={44}
+        height={44}
+        sizes="44px"
         className={`h-10 w-10 sm:h-11 sm:w-11 shrink-0 object-contain ${
           inverted ? 'rounded-full bg-white p-0.5' : ''
         }`}

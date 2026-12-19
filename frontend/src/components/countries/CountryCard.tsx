@@ -49,6 +49,8 @@ export const CountryCard: React.FC<CountryCardProps> = ({
           <img
             src={imgUrl}
             alt={`${country.name} destination`}
+            loading="lazy"
+            decoding="async"
             onError={() => setImgError(true)}
             className="h-full w-full object-cover object-[center_20%] transition-transform duration-300 group-hover:scale-105"
           />
@@ -68,6 +70,10 @@ export const CountryCard: React.FC<CountryCardProps> = ({
               <img
                 src={flagUrl}
                 alt={`${country.name} flag`}
+                loading="lazy"
+                decoding="async"
+                width={32}
+                height={32}
                 onError={() => setFlagError(true)}
                 className="h-full w-full object-cover"
               />
@@ -81,7 +87,7 @@ export const CountryCard: React.FC<CountryCardProps> = ({
             </h3>
             <p
               className={`truncate text-[11px] sm:text-xs font-semibold ${
-                count > 0 ? 'text-brand-muted' : 'text-slate-400'
+                count > 0 ? 'text-brand-muted' : 'text-slate-500'
               }`}
             >
               {vacancyText}

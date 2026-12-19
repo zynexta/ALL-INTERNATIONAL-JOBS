@@ -30,6 +30,8 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category }) => {
           <img
             src={imgUrl}
             alt={category.name}
+            loading="lazy"
+            decoding="async"
             onError={() => setImgError(true)}
             className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
           />

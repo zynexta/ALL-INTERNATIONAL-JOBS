@@ -141,6 +141,8 @@ export const JobCard: React.FC<JobCardProps> = ({
               <img
                 src={posterUrl}
                 alt={`${job.title} recruitment poster`}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-contain"
               />
             ) : (
@@ -149,6 +151,8 @@ export const JobCard: React.FC<JobCardProps> = ({
                 <img
                   src={posterUrl}
                   alt={`${job.title} recruitment poster`}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-contain transition-transform duration-200 hover:scale-[1.02]"
                 />
               </Link>
@@ -214,6 +218,10 @@ export const JobCard: React.FC<JobCardProps> = ({
               <img
                 src={flagUrl}
                 alt={job.country?.name || ''}
+                loading="lazy"
+                decoding="async"
+                width={16}
+                height={10}
                 className="h-2.5 w-4 rounded-[2px] object-cover shrink-0"
               />
             ) : (

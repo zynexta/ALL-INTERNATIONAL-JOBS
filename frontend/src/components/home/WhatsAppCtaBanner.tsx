@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 import { Phone, FileText, ArrowRight } from 'lucide-react';
 import { WebsiteSettings } from '@/types';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
@@ -24,12 +25,15 @@ export const WhatsAppCtaBanner: React.FC<WhatsAppCtaBannerProps> = ({ settings }
       <div className="container-page">
         <div className="relative overflow-hidden rounded-[28px] bg-[#041E42] px-6 py-8 sm:px-10 sm:py-10 text-white shadow-2xl border-2 border-white ring-1 ring-blue-100">
           {/* Glowing Blue Wave Background Image */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src="/images/whatsapp-cta-bg.jpg"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+            fill
+            loading="lazy"
+            sizes="100vw"
+            quality={75}
+            className="pointer-events-none object-cover object-center"
           />
 
           {/* Subtle Left Scrim for Text Legibility */}
@@ -66,10 +70,14 @@ export const WhatsAppCtaBanner: React.FC<WhatsAppCtaBannerProps> = ({ settings }
 
             {/* Center 3D Phone + WhatsApp + CV Illustration */}
             <div className="lg:col-span-3 flex justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src="/images/whatsapp-phone-3d.png"
                 alt="Send your CV and documents via WhatsApp"
+                width={320}
+                height={320}
+                loading="lazy"
+                sizes="(max-width: 640px) 176px, 208px"
+                quality={80}
                 className="h-44 sm:h-52 w-auto object-contain drop-shadow-[0_18px_28px_rgba(4,30,66,0.45)]"
               />
             </div>

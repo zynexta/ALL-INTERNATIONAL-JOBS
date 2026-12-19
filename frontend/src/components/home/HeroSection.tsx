@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { Plane } from 'lucide-react';
 import { Country, WebsiteSettings } from '@/types';
 import { HeroSearchBar } from '@/components/home/HeroSearchBar';
@@ -28,13 +29,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ settings, countries })
     >
       {/* Full-Height Hero Background (extends behind floating navbar AND behind bottom stats bar) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden z-0 bg-gradient-to-br from-[#052B59] via-[#07448E] to-[#087FEA]">
-        <div className="h-full w-full lg:pt-10">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+        <div className="relative h-full w-full lg:pt-10">
+          <Image
             src="/images/hero-bg.jpg"
             alt=""
             aria-hidden="true"
-            className="h-full w-full object-cover object-center opacity-95"
+            fill
+            sizes="100vw"
+            quality={75}
+            className="object-cover object-center opacity-95"
           />
         </div>
 
@@ -95,10 +98,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ settings, countries })
           {/* Right Column: Transparent Workers Image Blended Naturally */}
           <div className="relative z-10 lg:col-span-6 flex justify-center lg:justify-end self-end lg:-mb-8">
             <div className="relative w-full max-w-md sm:max-w-lg lg:w-[112%] lg:max-w-none lg:-mr-10 xl:-mr-14">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src="/images/hero-workers.png"
                 alt="International professionals in construction, hospitality, and technical sectors"
+                width={1024}
+                height={683}
+                priority
+                fetchPriority="high"
+                sizes="(max-width: 640px) 92vw, (max-width: 1024px) 512px, 640px"
+                quality={82}
                 className="w-full h-auto max-h-[380px] sm:max-h-[420px] lg:max-h-[440px] xl:max-h-[500px] object-contain object-bottom drop-shadow-[0_18px_35px_rgba(4,30,66,0.35)]"
               />
             </div>
