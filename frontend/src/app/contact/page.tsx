@@ -6,6 +6,7 @@ import { ContactForm } from '@/components/contact/ContactForm';
 import { SocialLinksBar } from '@/components/ui/SocialLinksBar';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
+import { RecruitmentSafetyNotice } from '@/components/seo/RecruitmentSafetyNotice';
 import { getPublicShellData } from '@/lib/publicData';
 import { buildGeneralWhatsAppUrl } from '@/lib/whatsapp';
 
@@ -131,6 +132,8 @@ export default async function ContactPage() {
                 />
               </div>
             )}
+
+            <RecruitmentSafetyNotice compact />
           </div>
 
           {/* Contact Form */}

@@ -7,6 +7,7 @@ import { PublicShell } from '@/components/layout/PublicShell';
 import { JobCard } from '@/components/jobs/JobCard';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
 import { serverFetch } from '@/lib/api';
+import { getPublicShellData } from '@/lib/publicData';
 import { getCountryFlagUrl, resolveImageUrl } from '@/lib/utils';
 import { Country, Job } from '@/types';
 
@@ -46,10 +47,13 @@ export default async function CountryDetailsPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const data = await serverFetch<{ country: Country; jobs: Job[] }>(
-    `/countries/${slug}`,
-    { revalidate: 30 }
-  );
+  const [data, shell] = await Promise.all([
+    serverFetch<{ country: Country; jobs: Job[] }>(
+      `/countries/${slug}`,
+      { revalidate: 30 }
+    ),
+    getPublicShellData(),
+  ]);
 
   if (!data?.country) {
     notFound();
@@ -138,6 +142,34 @@ export default async function CountryDetailsPage({
             {jobs.map((job) => (
               <JobCard key={job._id} job={job} />
             ))}
+          </div>
+        )}
+
+        {/* Contextual Category & Gulf Internal Links */}
+        {shell.categories.length > 0 && (
+          <div className="mt-12 rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 className="text-base font-extrabold text-brand-navy">
+                Explore Job Categories in {country.name} &amp; Abroad
+              </h2>
+              <Link
+                href="/gulf-jobs"
+                className="text-xs font-bold text-brand-primary hover:underline"
+              >
+                Explore All Gulf Jobs &rarr;
+              </Link>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {shell.categories.slice(0, 12).map((cat) => (
+                <Link
+                  key={cat._id}
+                  href={`/categories/${cat.slug}`}
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-brand-navy hover:border-brand-primary hover:bg-brand-light transition-colors"
+                >
+                  {cat.name} Jobs
+                </Link>
+              ))}
+            </div>
           </div>
         )}
       </div>

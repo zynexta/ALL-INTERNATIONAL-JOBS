@@ -16,6 +16,7 @@ import { PublicShell } from '@/components/layout/PublicShell';
 import { WhyChooseUsSection } from '@/components/home/WhyChooseUsSection';
 import { WhatsAppCtaBanner } from '@/components/home/WhatsAppCtaBanner';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
+import { RecruitmentSafetyNotice } from '@/components/seo/RecruitmentSafetyNotice';
 import { getPublicShellData } from '@/lib/publicData';
 
 export const dynamic = 'force-dynamic';
@@ -206,6 +207,11 @@ export default async function AboutPage() {
       </section>
 
       <WhyChooseUsSection settings={settings} />
+      <div className="bg-brand-bg py-8">
+        <div className="container-page">
+          <RecruitmentSafetyNotice />
+        </div>
+      </div>
       <WhatsAppCtaBanner settings={settings} />
     </PublicShell>
   );

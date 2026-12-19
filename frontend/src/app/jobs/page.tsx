@@ -9,14 +9,37 @@ import { Job } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Overseas Job Vacancies',
-  description:
-    'Browse verified international job vacancies by country, category, salary, and job type. Apply directly via WhatsApp.',
-  alternates: {
-    canonical: '/jobs',
-  },
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const sp = await searchParams;
+  const hasSearchOrFilter = Boolean(
+    sp.search ||
+      sp.country ||
+      sp.category ||
+      sp.jobType ||
+      sp.urgent ||
+      sp.freeRecruitment ||
+      sp.minSalary ||
+      sp.sort
+  );
+  const pageNum = typeof sp.page === 'string' ? parseInt(sp.page, 10) : 1;
+  const isCleanPaginated = !hasSearchOrFilter && Number.isFinite(pageNum) && pageNum > 1;
+
+  return {
+    title: 'Abroad Jobs & Overseas Job Vacancies',
+    description:
+      'Explore abroad jobs, overseas job vacancies, and international career opportunities across Gulf countries and global destinations. Apply directly via WhatsApp.',
+    alternates: {
+      canonical: isCleanPaginated ? `/jobs?page=${pageNum}` : '/jobs',
+    },
+    robots: hasSearchOrFilter
+      ? { index: false, follow: true }
+      : { index: true, follow: true },
+  };
+}
 
 export default async function JobsPage({
   searchParams,

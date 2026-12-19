@@ -21,6 +21,8 @@ import { JobShareButtons } from '@/components/jobs/JobShareButtons';
 import { PosterLightbox } from '@/components/jobs/PosterLightbox';
 import { JobApplyBox } from '@/components/jobs/JobApplyBox';
 import { BreadcrumbJsonLd } from '@/components/seo/BreadcrumbJsonLd';
+import { RecruitmentSafetyNotice } from '@/components/seo/RecruitmentSafetyNotice';
+import { JobViewTracker } from '@/components/analytics/JobViewTracker';
 import { CountryFlag } from '@/components/ui/CountryFlag';
 import { serverFetch } from '@/lib/api';
 import { getPublicShellData } from '@/lib/publicData';
@@ -202,10 +204,18 @@ export default async function JobDetailsPage({
 
   return (
     <PublicShell>
+      <JobViewTracker
+        slug={job.slug}
+        country={job.country?.slug}
+        category={job.category?.slug}
+      />
       <BreadcrumbJsonLd
         items={[
           { name: 'Home', path: '/' },
           { name: 'Jobs', path: '/jobs' },
+          ...(job.country?.slug
+            ? [{ name: job.country.name, path: `/countries/${job.country.slug}` }]
+            : []),
           { name: job.title, path: `/jobs/${job.slug}` },
         ]}
       />
@@ -245,19 +255,49 @@ export default async function JobDetailsPage({
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-extrabold">{job.title}</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-2 text-base text-blue-100 font-medium">
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-base text-blue-100 font-medium">
             <Building2 className="h-4 w-4 text-brand-secondary shrink-0" />
-            <span>{job.companyName ? `${job.companyName} —` : ''}</span>
-            <CountryFlag
-              slug={job.country?.slug}
-              name={job.country?.name}
-              emoji={job.country?.flag}
-              isoCode={job.country?.isoCode}
-              flagImage={job.country?.flagImage}
-              size="sm"
-            />
-            <span>{job.city ? `${job.city}, ${job.country?.name}` : job.country?.name}</span>
-          </p>
+            {job.companyName && <span>{job.companyName} —</span>}
+            {job.country?.slug ? (
+              <Link
+                href={`/countries/${job.country.slug}`}
+                className="inline-flex items-center gap-2 hover:text-white underline-offset-4 hover:underline"
+              >
+                <CountryFlag
+                  slug={job.country.slug}
+                  name={job.country.name}
+                  emoji={job.country.flag}
+                  isoCode={job.country.isoCode}
+                  flagImage={job.country.flagImage}
+                  size="sm"
+                />
+                <span>{job.city ? `${job.city}, ${job.country.name}` : job.country.name}</span>
+              </Link>
+            ) : (
+              <span>{job.city || 'International'}</span>
+            )}
+          </div>
+
+          {/* Clickable Category Links */}
+          {(job.categories?.length || job.category?.slug) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {(job.categories && job.categories.length > 0
+                ? job.categories
+                : job.category
+                ? [job.category]
+                : []
+              ).map((cat) => (
+                <Link
+                  key={cat._id || cat.slug}
+                  href={`/categories/${cat.slug}`}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-blue-50 hover:bg-white/20 transition-colors"
+                >
+                  <Briefcase className="h-3 w-3 text-brand-secondary" />
+                  {cat.name}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -441,6 +481,8 @@ export default async function JobDetailsPage({
                 jobUrl={jobUrl}
               />
             </div>
+
+            <RecruitmentSafetyNotice compact />
           </div>
 
           {/* Right Sticky Apply Sidebar */}

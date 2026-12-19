@@ -53,6 +53,11 @@ export const Footer: React.FC<FooterProps> = ({ settings, countries, categories 
                 </Link>
               </li>
               <li>
+                <Link href="/gulf-jobs" className="hover:text-white transition-colors">
+                  Gulf Jobs
+                </Link>
+              </li>
+              <li>
                 <Link href="/countries" className="hover:text-white transition-colors">
                   Explore Countries
                 </Link>
@@ -60,6 +65,11 @@ export const Footer: React.FC<FooterProps> = ({ settings, countries, categories 
               <li>
                 <Link href="/categories" className="hover:text-white transition-colors">
                   Job Categories
+                </Link>
+              </li>
+              <li>
+                <Link href="/guides" className="hover:text-white transition-colors">
+                  Career Guides
                 </Link>
               </li>
               <li>

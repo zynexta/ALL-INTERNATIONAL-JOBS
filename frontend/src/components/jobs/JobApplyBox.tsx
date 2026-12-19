@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { FileText } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 import { buildJobWhatsAppApplyUrl } from '@/lib/whatsapp';
+import { trackEvent } from '@/lib/analytics';
 
 interface JobApplyBoxProps {
   whatsappNumber: string;
@@ -91,6 +92,13 @@ export const JobApplyBox: React.FC<JobApplyBoxProps> = ({
         href={whatsappApplyUrl}
         target="_blank"
         rel="noopener noreferrer"
+        data-ga-handled="true"
+        onClick={() =>
+          trackEvent('apply_button_click', {
+            job_title: effectiveTitle,
+            country: countryName,
+          })
+        }
         className="mt-5 flex w-full items-center justify-center gap-2.5 rounded-xl bg-brand-success px-6 py-4 text-base font-extrabold text-white shadow-lg hover:bg-emerald-600 transition-all"
       >
         <WhatsAppIcon className="h-5 w-5" />
