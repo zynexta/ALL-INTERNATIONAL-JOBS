@@ -56,15 +56,9 @@ export const metadata: Metadata = {
       'Explore overseas job vacancies across Gulf countries, Europe and other global destinations. Find international job opportunities and apply directly through WhatsApp.',
     images: [
       {
-        url: '/images/hero-workforce.jpg',
+        url: '/images/og-logo.png',
         width: 1200,
         height: 630,
-        alt: 'All International Jobs — Overseas Job Vacancies',
-      },
-      {
-        url: '/images/logo.png',
-        width: 512,
-        height: 512,
         alt: 'All International Jobs Logo',
       },
     ],
@@ -74,7 +68,7 @@ export const metadata: Metadata = {
     title: 'All International Jobs | Overseas Job Vacancies',
     description:
       'Explore overseas job vacancies across Gulf countries, Europe and other global destinations. Find international job opportunities and apply directly through WhatsApp.',
-    images: ['/images/hero-workforce.jpg'],
+    images: ['/images/og-logo.png'],
   },
 };
 

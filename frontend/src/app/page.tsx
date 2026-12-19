@@ -32,10 +32,10 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: 'All International Jobs',
       images: [
         {
-          url: '/images/hero-workforce.jpg',
+          url: '/images/og-logo.png',
           width: 1200,
           height: 630,
-          alt: 'All International Jobs — Overseas Job Vacancies',
+          alt: 'All International Jobs Logo',
         },
       ],
     },
@@ -43,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: 'summary_large_image',
       title,
       description,
-      images: ['/images/hero-workforce.jpg'],
+      images: ['/images/og-logo.png'],
     },
   };
 }
