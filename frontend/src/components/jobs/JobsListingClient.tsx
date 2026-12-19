@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
+import axios from 'axios';
 import {
   Search,
   SlidersHorizontal,
@@ -37,10 +38,12 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
   initialMeta,
   whatsappNumber,
 }) => {
-  const router = useRouter();
   const searchParams = useSearchParams();
+  const searchParamsKey = searchParams.toString();
 
-  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const initialSearch = searchParams.get('search') || '';
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [search, setSearch] = useState(initialSearch);
   const [country, setCountry] = useState(searchParams.get('country') || '');
   const [category, setCategory] = useState(searchParams.get('category') || '');
   const [jobType, setJobType] = useState(searchParams.get('jobType') || '');
@@ -59,10 +62,18 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState(false);
   const lastParamsRef = useRef<Record<string, string | number>>({});
+  const abortControllerRef = useRef<AbortController | null>(null);
   const isFirstMount = useRef(true);
+  const isFirstNavSync = useRef(true);
 
   useEffect(() => {
-    setSearch(searchParams.get('search') || '');
+    if (isFirstNavSync.current) {
+      isFirstNavSync.current = false;
+      return;
+    }
+    const nextSearch = searchParams.get('search') || '';
+    setSearchInput(nextSearch);
+    setSearch(nextSearch);
     setCountry(searchParams.get('country') || '');
     setCategory(searchParams.get('category') || '');
     setJobType(searchParams.get('jobType') || '');
@@ -75,25 +86,55 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
     );
     setSort(searchParams.get('sort') || 'latest');
     setPage(Number(searchParams.get('page') || '1'));
-  }, [searchParams]);
+  }, [searchParamsKey, searchParams]);
+
+  useEffect(() => {
+    const trimmedInput = searchInput.trim();
+    const trimmedSearch = search.trim();
+    if (trimmedInput === trimmedSearch) return;
+
+    const timer = setTimeout(() => {
+      setSearch(searchInput);
+      setPage(1);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchInput, search]);
 
   const fetchFilteredJobs = useCallback(
     async (paramsObj: Record<string, string | number>) => {
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
       lastParamsRef.current = paramsObj;
       setLoading(true);
       setFetchError(false);
       try {
-        const res = await apiClient.get('/jobs', { params: paramsObj });
+        const res = await apiClient.get('/jobs', {
+          params: paramsObj,
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
         setJobs(res.data.data || []);
         setMeta(res.data.meta || { page: 1, limit: 12, total: 0, totalPages: 0 });
-      } catch {
+      } catch (err) {
+        if (axios.isCancel(err) || controller.signal.aborted) return;
         setFetchError(true);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     },
     []
   );
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (isFirstMount.current) {
@@ -109,34 +150,27 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
     if (badgeFilter === 'urgent') paramsObj.urgent = 'true';
     if (badgeFilter === 'free') paramsObj.freeRecruitment = 'true';
 
+    const urlParams = new URLSearchParams();
+    if (search.trim()) urlParams.set('search', search.trim());
+    if (country) urlParams.set('country', country);
+    if (category) urlParams.set('category', category);
+    if (jobType) urlParams.set('jobType', jobType);
+    if (badgeFilter === 'urgent') urlParams.set('urgent', 'true');
+    if (badgeFilter === 'free') urlParams.set('freeRecruitment', 'true');
+    if (sort && sort !== 'latest') urlParams.set('sort', sort);
+    if (page > 1) urlParams.set('page', String(page));
+
+    const qs = urlParams.toString();
+    const nextUrl = qs ? `/jobs?${qs}` : '/jobs';
+    if (typeof window !== 'undefined' && window.location.pathname + window.location.search !== nextUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+
     fetchFilteredJobs(paramsObj);
   }, [search, country, category, jobType, badgeFilter, sort, page, fetchFilteredJobs]);
 
-  const updateUrl = (updates: Record<string, string>) => {
-    const next = new URLSearchParams();
-    const merged = {
-      search,
-      country,
-      category,
-      jobType,
-      urgent: badgeFilter === 'urgent' ? 'true' : '',
-      freeRecruitment: badgeFilter === 'free' ? 'true' : '',
-      sort,
-      page: '1',
-      ...updates,
-    };
-
-    Object.entries(merged).forEach(([k, v]) => {
-      if (v && !(k === 'sort' && v === 'latest') && !(k === 'page' && v === '1')) {
-        next.set(k, v);
-      }
-    });
-
-    const qs = next.toString();
-    router.push(qs ? `/jobs?${qs}` : '/jobs', { scroll: false });
-  };
-
   const clearFilters = () => {
+    setSearchInput('');
     setSearch('');
     setCountry('');
     setCategory('');
@@ -144,7 +178,6 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
     setBadgeFilter('');
     setSort('latest');
     setPage(1);
-    router.push('/jobs', { scroll: false });
   };
 
   const countryOptions = useMemo<DropdownOption[]>(
@@ -226,7 +259,7 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
     { value: 'free', label: 'Free Recruitment' },
   ];
 
-  const hasActiveFilters = Boolean(search || country || category || jobType || badgeFilter);
+  const hasActiveFilters = Boolean(searchInput || country || category || jobType || badgeFilter);
 
   return (
     <div className="container-page py-10">
@@ -254,16 +287,34 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
               type="text"
-              value={search}
-              onChange={(e) => updateUrl({ search: e.target.value })}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search job title, company, city..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2.5 text-sm text-brand-text focus:border-brand-primary focus:bg-white focus:outline-none"
+              aria-label="Search job title, company, or city"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-9 py-2.5 text-sm text-brand-text focus:border-brand-primary focus:bg-white focus:outline-none"
             />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput('');
+                  setSearch('');
+                  setPage(1);
+                }}
+                aria-label="Clear search text"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 transition-colors"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
           <CustomDropdown
             value={country}
-            onChange={(val) => updateUrl({ country: val })}
+            onChange={(val) => {
+              setCountry(val);
+              setPage(1);
+            }}
             options={countryOptions}
             placeholder="All Countries"
             ariaLabel="Filter by Country"
@@ -271,7 +322,10 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
 
           <CustomDropdown
             value={category}
-            onChange={(val) => updateUrl({ category: val })}
+            onChange={(val) => {
+              setCategory(val);
+              setPage(1);
+            }}
             options={categoryOptions}
             placeholder="All Categories"
             ariaLabel="Filter by Category"
@@ -279,7 +333,10 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
 
           <CustomDropdown
             value={jobType}
-            onChange={(val) => updateUrl({ jobType: val })}
+            onChange={(val) => {
+              setJobType(val);
+              setPage(1);
+            }}
             options={jobTypeOptions}
             placeholder="All Job Types"
             ariaLabel="Filter by Job Type"
@@ -292,10 +349,7 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
               value={badgeFilter}
               onChange={(val) => {
                 setBadgeFilter(val);
-                updateUrl({
-                  urgent: val === 'urgent' ? 'true' : '',
-                  freeRecruitment: val === 'free' ? 'true' : '',
-                });
+                setPage(1);
               }}
               options={badgeOptions}
               placeholder="All Openings"
@@ -317,7 +371,10 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
           <span className="text-xs font-semibold text-brand-muted">Sort by:</span>
           <CustomDropdown
             value={sort}
-            onChange={(val) => updateUrl({ sort: val })}
+            onChange={(val) => {
+              setSort(val);
+              setPage(1);
+            }}
             options={sortOptions}
             ariaLabel="Sort Jobs"
             leadingIcon={<ArrowUpDown className="h-3.5 w-3.5 text-brand-primary shrink-0" />}
@@ -403,7 +460,7 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
               <button
                 type="button"
                 disabled={meta.page <= 1}
-                onClick={() => updateUrl({ page: String(meta.page - 1) })}
+                onClick={() => setPage(meta.page - 1)}
                 className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-brand-navy disabled:opacity-40 hover:bg-brand-light"
               >
                 <ChevronLeft className="h-4 w-4" /> Prev
@@ -414,7 +471,7 @@ export const JobsListingClient: React.FC<JobsListingClientProps> = ({
               <button
                 type="button"
                 disabled={meta.page >= meta.totalPages}
-                onClick={() => updateUrl({ page: String(meta.page + 1) })}
+                onClick={() => setPage(meta.page + 1)}
                 className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-brand-navy disabled:opacity-40 hover:bg-brand-light"
               >
                 Next <ChevronRight className="h-4 w-4" />
